@@ -77,6 +77,18 @@ curl -fsSL --retry 3 -H 'Accept: application/vnd.github+json' \
     -H 'X-GitHub-Api-Version: 2022-11-28' "$API_URL" -o "$TMP_DIR/release.json"
 
 # Extract release metadata without requiring jq.
+python3 - "$TMP_DIR/release.json" "$ASSET" "$TMP_DIR/metadata" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as stream:
+    release = json.load(stream)
+assets = {item.get("name"): item.get("browser_download_url") for item in release.get("assets", [])}
+if not assets.get(sys.argv[2]):
+    raise SystemExit("The latest release does not contain " + sys.argv[2])
+with open(sys.argv[3], "w", encoding="utf-8") as out:
+    out.write(release.get("tag_name", "unknown") + "\\n")
+    out.write(assets[sys.argv[2]] + "\\n")
+    out.write((assets.get("SHA256SUMS.txt") or "") + "\\n")
+PY
 RELEASE_TAG="$(sed -n '1p' "$TMP_DIR/metadata")"
 APK_URL="$(sed -n '2p' "$TMP_DIR/metadata")"
 SUMS_URL="$(sed -n '3p' "$TMP_DIR/metadata")"
