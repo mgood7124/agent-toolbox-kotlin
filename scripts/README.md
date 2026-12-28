@@ -20,7 +20,7 @@ Use `--yes` to skip the mismatch/uninstall confirmation prompt (Android's own in
 
 Requirements: `curl` and `python3`. The script prefers `apksigner`; if it is unavailable or cannot read the APK signature, it falls back to extracting v1/JAR certificate blocks and inspecting them with `keytool` or `openssl` when available. If no method can establish both signing identities, it **assumes a mismatch** and uses the uninstall/reinstall path rather than risking an update with an unknown signer. On unrooted Termux, `termux-open` (provided by Termux) is used to open the installer.
 
-**Signing-key caveat:** the current release workflow generates a fresh random signing key for each release. Therefore, successive releases normally have different signing certificates and require uninstall/reinstall, losing app data. The comparison is intentional: it prevents Android's opaque signature-mismatch failure and avoids uninstalling when an update can preserve data. A stable private release key would be required for seamless future upgrades.
+**Signing-key behavior:** the release workflow now restores one persistent private signing key from GitHub Actions secrets. Successive releases therefore keep the same signing identity and can update in place without deleting app data. The installer still compares signatures and safely assumes mismatch if it cannot establish both identities.
 
 
 ## setup-release-signing-key.sh — Provision or repair the persistent Android signing key
