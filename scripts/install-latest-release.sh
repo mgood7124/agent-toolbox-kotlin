@@ -81,11 +81,11 @@ signer_digests() {
 
     if [ -n "$APKSIGNER" ]; then
         signer_output="$("$APKSIGNER" verify --print-certs "$apk_path" 2>/dev/null || true)"
-        signer_values="$(printf '%s\\n' "$signer_output" |
-            sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\\1/p' |
+        signer_values="$(printf '%s\n' "$signer_output" |
+            sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\1/p' |
             tr '[:upper:]' '[:lower:]' | sort -u)"
         if [ -n "$signer_values" ]; then
-            printf '%s\\n' "$signer_values"
+            printf '%s\n' "$signer_values"
             return 0
         fi
     fi
@@ -101,7 +101,7 @@ try:
         for item in archive.infolist():
             name = item.filename
             if (name.upper().startswith("META-INF/") and
-                re.search(r"\\.(RSA|DSA|EC)$", name, re.I) and
+                re.search(r"\.(RSA|DSA|EC)$", name, re.I) and
                 not name.startswith("/") and ".." not in pathlib.PurePosixPath(name).parts):
                 (output / (str(count) + ".cert")).write_bytes(archive.read(item))
                 count += 1
@@ -113,11 +113,11 @@ PY
         [ -f "$cert_file" ] || continue
         if [ -n "$KEYTOOL" ]; then
             cert_output="$("$KEYTOOL" -printcert -file "$cert_file" 2>/dev/null || true)"
-            digest="$(printf '%s\\n' "$cert_output" |
+            digest="$(printf '%s\n' "$cert_output" |
                 sed -nE 's/^[[:space:]]*SHA256:[[:space:]]*//p' |
                 head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
             if [ -n "$digest" ]; then
-                printf '%s\\n' "$digest"
+                printf '%s\n' "$digest"
                 continue
             fi
         fi
@@ -128,7 +128,7 @@ PY
                 digest="$("$OPENSSL" x509 -in "$signer_tmp/cert.pem" -noout -fingerprint -sha256 2>/dev/null |
                     sed -nE 's/.*=//p' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
                 if [ -n "$digest" ]; then
-                    printf '%s\\n' "$digest"
+                    printf '%s\n' "$digest"
                     continue
                 fi
             fi
@@ -196,10 +196,10 @@ cp "$TMP_DIR/$ASSET" "$APK"
 
 NEW_CERT="$(signer_digests "$APK" release || true)"
 if [ -n "$NEW_CERT" ]; then
-    printf 'Release signer digest(s): %s\\n' "$NEW_CERT"
+    printf 'Release signer digest(s): %s\n' "$NEW_CERT"
 else
     NEW_CERT="UNKNOWN"
-    printf 'Warning: unable to determine release signer; assuming a signing mismatch.\\n' >&2
+    printf 'Warning: unable to determine release signer; assuming a signing mismatch.\n' >&2
 fi
 
 
