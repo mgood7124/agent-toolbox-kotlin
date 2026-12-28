@@ -67,7 +67,75 @@ find_apksigner() {
 }
 
 APKSIGNER="$(find_apksigner)"
-[ -n "$APKSIGNER" ] || die "apksigner is required to compare APK signing certificates. Install Android SDK Build Tools and add apksigner to PATH, or set APKSIGNER=/path/to/apksigner."
+KEYTOOL="$(command -v keytool 2>/dev/null || true)"
+OPENSSL="$(command -v openssl 2>/dev/null || true)"
+
+# Return normalized SHA-256 certificate digests. apksigner understands APK
+# signature schemes v1-v4; keytool/OpenSSL are fallbacks for v1/JAR certs.
+# An empty result is UNKNOWN and is never accepted as a matching identity.
+signer_digests() {
+    apk_path="$1"
+    label="$2"
+    signer_tmp="$TMP_DIR/signers-$label"
+    mkdir -p "$signer_tmp"
+
+    if [ -n "$APKSIGNER" ]; then
+        signer_output="$("$APKSIGNER" verify --print-certs "$apk_path" 2>/dev/null || true)"
+        signer_values="$(printf '%s\\n' "$signer_output" |
+            sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\\1/p' |
+            tr '[:upper:]' '[:lower:]' | sort -u)"
+        if [ -n "$signer_values" ]; then
+            printf '%s\\n' "$signer_values"
+            return 0
+        fi
+    fi
+
+    # Extract only embedded v1 signing certificate blocks. Python's standard
+    # zipfile module avoids requiring an external unzip utility.
+    python3 - "$apk_path" "$signer_tmp" <<'PY'
+import pathlib, re, sys, zipfile
+apk, output = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+try:
+    with zipfile.ZipFile(apk) as archive:
+        count = 0
+        for item in archive.infolist():
+            name = item.filename
+            if (name.upper().startswith("META-INF/") and
+                re.search(r"\\.(RSA|DSA|EC)$", name, re.I) and
+                not name.startswith("/") and ".." not in pathlib.PurePosixPath(name).parts):
+                (output / (str(count) + ".cert")).write_bytes(archive.read(item))
+                count += 1
+except Exception:
+    pass
+PY
+
+    for cert_file in "$signer_tmp"/*.cert; do
+        [ -f "$cert_file" ] || continue
+        if [ -n "$KEYTOOL" ]; then
+            cert_output="$("$KEYTOOL" -printcert -file "$cert_file" 2>/dev/null || true)"
+            digest="$(printf '%s\\n' "$cert_output" |
+                sed -nE 's/^[[:space:]]*SHA256:[[:space:]]*//p' |
+                head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+            if [ -n "$digest" ]; then
+                printf '%s\\n' "$digest"
+                continue
+            fi
+        fi
+        if [ -n "$OPENSSL" ]; then
+            "$OPENSSL" pkcs7 -inform DER -in "$cert_file" -print_certs 2>/dev/null |
+                awk '/-----BEGIN CERTIFICATE-----/{p=1} p{print} /-----END CERTIFICATE-----/{exit}' > "$signer_tmp/cert.pem" || true
+            if [ -s "$signer_tmp/cert.pem" ]; then
+                digest="$("$OPENSSL" x509 -in "$signer_tmp/cert.pem" -noout -fingerprint -sha256 2>/dev/null |
+                    sed -nE 's/.*=//p' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+                if [ -n "$digest" ]; then
+                    printf '%s\\n' "$digest"
+                    continue
+                fi
+            fi
+        fi
+    done | sort -u
+}
+
 
 TMP_DIR="$(mktemp -d "${TMPDIR:-${PREFIX:-/data/data/com.termux/files/usr}/tmp}/agent-toolbox-release.XXXXXX")"
 trap 'rm -rf "$TMP_DIR"' EXIT HUP INT TERM
@@ -126,11 +194,14 @@ mkdir -p "$DOWNLOAD_DIR"
 APK="$DOWNLOAD_DIR/$ASSET"
 cp "$TMP_DIR/$ASSET" "$APK"
 
-NEW_CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK" 2>&1)" ||
-    die "Could not verify the downloaded APK signature: $NEW_CERT_OUTPUT"
-NEW_CERT="$(printf '%s\n' "$NEW_CERT_OUTPUT" | sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\1/p' | tr '[:upper:]' '[:lower:]' | sort -u)"
-[ -n "$NEW_CERT" ] || die "No SHA-256 signer certificate digest found in the downloaded APK."
-printf 'Release signer: %s\n' "$NEW_CERT"
+NEW_CERT="$(signer_digests "$APK" release || true)"
+if [ -n "$NEW_CERT" ]; then
+    printf 'Release signer digest(s): %s\\n' "$NEW_CERT"
+else
+    NEW_CERT="UNKNOWN"
+    printf 'Warning: unable to determine release signer; assuming a signing mismatch.\\n' >&2
+fi
+
 
 installed_apk_path() {
     pm path "$PACKAGE" 2>/dev/null | sed -n 's/^package://p' | head -n 1
@@ -157,13 +228,19 @@ open_installer() {
 }
 
 if [ -n "$INSTALLED_APK" ]; then
-    [ -r "$INSTALLED_APK" ] || die "Cannot read installed APK at $INSTALLED_APK; refusing to guess its signing identity."
-    OLD_CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$INSTALLED_APK" 2>&1)" ||
-        die "Could not verify the installed APK signature: $OLD_CERT_OUTPUT"
-    OLD_CERT="$(printf '%s\n' "$OLD_CERT_OUTPUT" | sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\1/p' | tr '[:upper:]' '[:lower:]' | sort -u)"
-    [ -n "$OLD_CERT" ] || die "No SHA-256 signer certificate digest found in the installed APK."
+    if [ -r "$INSTALLED_APK" ]; then
+        OLD_CERT="$(signer_digests "$INSTALLED_APK" installed || true)"
+    else
+        OLD_CERT=""
+    fi
+    if [ -n "$OLD_CERT" ]; then
+        printf 'Installed signer digest(s): %s\\n' "$OLD_CERT"
+    else
+        OLD_CERT="UNKNOWN"
+        printf 'Warning: unable to determine installed signer; assuming a signing mismatch.\\n' >&2
+    fi
 
-    if [ "$OLD_CERT" = "$NEW_CERT" ]; then
+    if [ "$OLD_CERT" != "UNKNOWN" ] && [ "$NEW_CERT" != "UNKNOWN" ] && [ "$OLD_CERT" = "$NEW_CERT" ]; then
         printf 'Signing certificate matches the installed app. Existing app data can be preserved.\n'
         if [ "$ROOT_MODE" -eq 1 ]; then
             if [ "$(id -u)" = 0 ]; then
