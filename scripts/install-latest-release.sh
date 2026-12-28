@@ -39,7 +39,7 @@ while [ "$#" -gt 0 ]; do
         --yes) AUTO_CONFIRM=1 ;;
         --no-install) NO_INSTALL=1 ;;
         --output)
-            [ "$#" -ge 2 ] || die "--output requires a directory"
+            [ "$#" -ge 2 ] || { printf "Error: --output requires a directory\n" >&2; exit 2; }
             OUTPUT_DIR="$2"
             shift
             ;;
