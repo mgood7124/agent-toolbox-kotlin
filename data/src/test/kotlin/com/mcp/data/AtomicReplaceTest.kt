@@ -1,7 +1,6 @@
 package com.mcp.data
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -46,22 +45,28 @@ class AtomicReplaceTest {
     }
 
     /**
-     * API 24/25 的真实行为：`renameTo` 覆盖不了已存在目标，且**不许**去碰 `Files.move`。
-     *
-     * 单测的 SDK_INT 为 0，公开入口在这里就是旧机型视角。断言的是「如实返回 false」，
-     * 而不是「悄悄崩一下再被 catch 住」——后者会把「平台没这个能力」伪装成偶发失败。
+     * API 24/25 必须在不触碰 NIO 的情况下使用 renameTo。
+     * Android/Linux 的 rename(2) 能原子覆盖已存在目标；Windows JVM 则不能。
+     * SDK_INT 在本地 JVM 测试中为 0，因此这里验证旧 API 分支，并按宿主文件系统
+     * 对 renameTo 的实际能力断言结果。
      */
     @Test
-    fun `API 24 上目标已存在时如实返回 false 且不动目标`() {
+    fun `API 24 上已存在目标时遵循宿主 renameTo 覆盖语义且不调用 NIO`() {
         val dir = tempDir()
         val target = File(dir, "sessions.json")
         target.writeText("旧内容")
         val tmp = File(dir, "sessions.json.1.tmp")
         tmp.writeText("新内容")
 
-        assertFalse("旧平台没有 NIO，必须如实报告失败而不是抛 Error", replaceFileAtomically(tmp, target))
-        assertEquals("失败时目标必须保持原样", "旧内容", target.readText())
-        assertTrue("失败时 tmp 由调用方清理，helper 不替它删", tmp.exists())
+        val expected = !System.getProperty("os.name").lowercase().contains("windows")
+        assertEquals("API 24 分支必须直接使用宿主 renameTo 语义", expected, replaceFileAtomically(tmp, target))
+        if (expected) {
+            assertEquals("成功后目标必须是新内容", "新内容", target.readText())
+            assertFalse("成功后临时文件应已移走", tmp.exists())
+        } else {
+            assertEquals("失败时目标必须保持原样", "旧内容", target.readText())
+            assertTrue("失败时 tmp 由调用方清理", tmp.exists())
+        }
         dir.deleteRecursively()
     }
 
