@@ -1,42 +1,34 @@
-# 研究用途许可证 (Research-Only License)
+# Research-Only License
 
-Copyright (c) 2026 Aasdqwe1
+This project is provided solely for learning and research. Commercial activity and abuse are strictly prohibited.
 
-本项目仅供学习和研究参考使用，严禁任何商业活动和滥用。
+## Permitted
 
----
+- Personal learning and research.
+- Technical discussion and open-source discussion.
+- Non-commercial experiments and improvements.
 
-## 允许
+## Prohibited
 
-- 个人学习和研究
-- 技术交流和开源讨论
-- 非商业性质的实验和改进
+- Using this project or code based on it for any commercial purpose.
+- Using this project for unlawful activities.
+- Abusing the DeepSeek private API or violating its terms of service.
+- Removing or modifying this license notice.
+- Claiming ownership or intellectual-property rights over this project.
 
-## 禁止
+## Disclaimer
 
-- 将本项目或基于本项目的代码用于任何商业目的
-- 将本项目用于任何违法违规活动
-- 滥用 DeepSeek 私密 API 或违反其服务条款
-- 移除或修改本许可证声明
-- 声称对本项目拥有所有权或知识产权
+This project is provided "as is", without warranties of any kind. Users assume all legal responsibility, including but not limited to:
 
----
+- Any legal risks arising from use of this project.
+- Consequences of violating the terms of service of DeepSeek or any other third-party service.
+- Any loss or damage caused by improper use of the project.
 
-## 免责声明
+## DeepSeek Private API Notice
 
-本项目按"现状"提供，不提供任何形式的担保。使用者需自行承担所有法律责任，包括但不限于：
+This project uses the DeepSeek private API, which is not a public service. Users must:
 
-- 因使用本项目而产生的任何法律风险
-- 违反 DeepSeek 或其他第三方服务条款的后果
-- 因项目使用不当导致的任何损失或损害
-
----
-
-## DeepSeek 私密 API 说明
-
-本项目基于 DeepSeek 私密 API 实现，该 API 非公开服务。使用者必须：
-
-- 遵守 DeepSeek 服务条款
-- 不得进行未授权的访问或调用
-- 不得用于任何滥用或破坏性行为
-- 自行承担因违反服务条款而产生的法律责任
+- Comply with DeepSeek's terms of service.
+- Not perform unauthorized access or calls.
+- Not use the API for abusive or destructive activity.
+- Assume legal responsibility for violations of the terms of service.
