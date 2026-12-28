@@ -1,84 +1,72 @@
-# 构建辅助脚本
+# Build Helper Scripts
 
-## setup-aapt2-arm.sh — aarch64 主机启用原生 AAPT2
+## setup-aapt2-arm.sh — Enable native AAPT2 on AArch64 hosts
 
-Google Maven 的 AAPT2 仅有 x86_64 Linux 二进制。在 aarch64 主机
-（Android 设备 PRoot Debian、Termux 混合环境）上构建时资源编译阶段会报：
+Google Maven provides AAPT2 only as an x86_64 Linux binary. On AArch64 hosts (such as Android devices running PRoot Debian or a mixed Termux environment), resource compilation can fail with an error like:
 
-    AAPT2 aapt2-8.11.1-...-linux Daemon #0: Daemon startup failed
-
-本脚本从 Termux 仓库拉取 aarch64 原生 AAPT2 及依赖库，组装到独立前缀目录，
-生成 bionic linker 引导的 wrapper，并写入 `gradle.properties`：
-
-```bash
-bash scripts/setup-aapt2-arm.sh                # 默认安装到 /opt/aapt2-arm
-bash scripts/setup-aapt2-arm.sh --prefix $HOME/.aapt2-arm   # 自定义位置
+```
+AAPT2 aapt2-8.11.1-...-linux Daemon #0: Daemon startup failed
 ```
 
-要求：`curl`、`ar`（binutils）、`tar`（xz）、可访问 `/system/bin/linker64`
-（Android 环境）。
-
-x86_64 主机 / CI 无需此脚本；删除 `gradle.properties` 中的
-`android.aapt2FromMavenOverride` 行即可还原默认行为。
-
-## kotlin_sanity_check.py — Kotlin 静态自检
-
-三层验证（详见脚本头注释）：
-
-1. 括号配平 HEAD 基线对照
-2. 注释/字面量闭合（嵌套感知，硬门 rc=1）
-3. 已知坏味道审计（正则模式库，踩坑即追加）
-
-第 2 层是重点：Kotlin 块注释会**嵌套**，KDoc 里写 `presets/*.json`
-这类 `/*` 必须再补一个 `*/` 才闭合，否则整个文件尾部被当成注释吞掉，
-编译器报 Unclosed comment 加一串假的 Unresolved reference / Missing '}'
-（行号列号都可能指向别处，极易误判成写盘竞态而盲重跑）。
-闭合检查本身 0.7 秒扫完全仓 132 个 .kt；整条 `--all --ci` 约 16 秒
-（其中 93% 花在括号基线对照逐个 `git show`），仍比一次 ~3 分钟编译
-省一个数量级；ktlint / detekt 抓不到这类词法错误。
+This script downloads the native AArch64 AAPT2 package and its dependencies from the Termux repository, assembles them under a separate prefix, creates a wrapper that uses the Bionic linker, and writes the override to `gradle.properties`:
 
 ```bash
-python3 scripts/kotlin_sanity_check.py                # 只查 git 工作区改动
-python3 scripts/kotlin_sanity_check.py --all          # 全仓
-python3 scripts/kotlin_sanity_check.py --audit        # 仅坏味道审计
-python3 scripts/kotlin_sanity_check.py --all --ci    # CI 同款硬门，有问题 rc=1
-python3 scripts/kotlin_sanity_check.py a.kt b.kt      # 显式指定文件
+bash scripts/setup-aapt2-arm.sh
+bash scripts/setup-aapt2-arm.sh --prefix "$HOME/.aapt2-arm"
 ```
 
-已挂到 CI（`.github/workflows/build.yml` 的 Kotlin sanity check 步骤），
-先于测试与编译执行。本地建议提交前跑一次，避免把词法错误留给编译器。
+The default installation prefix is `/opt/aapt2-arm`.
 
-## architecture_check.py — 模块依赖方向校验
+Requirements: `curl`, `ar` (binutils), `tar` (xz), and access to `/system/bin/linker64` (Android environment).
 
-`AGENTS.md` §2.2 规定了七个 Gradle 模块的依赖方向，本脚本把它从
-「文档约定」变成「可执行硬门」：解析各模块 `build.gradle.kts` 里的
-`project(":X")` 声明，对照白名单，超出即 FAIL（rc=1）。
+This script is not needed on x86_64 hosts or in CI. Remove the `android.aapt2FromMavenOverride` line from `gradle.properties` to restore the default behavior.
 
-另检查一项：纯 JVM 模块（`tool-compiler`）下不得出现 `import android.`
-——那是它能脱离 Android SDK 直接跑测试的前提。
+## kotlin_sanity_check.py — Kotlin static checks
+
+The script performs three validation layers (see its header comments for details):
+
+1. Compare bracket balancing against the HEAD baseline.
+2. Check comment and literal termination (nesting-aware; hard gate, exit code 1).
+3. Audit known code smells using a regex pattern library; add new patterns when issues are found.
+
+Layer 2 is particularly important: Kotlin block comments can be nested. If a KDoc comment contains a string such as `presets/*.json`, the `/*` sequence must be balanced with another `*/`. Otherwise, the remainder of the file is parsed as a comment. The compiler may report an unclosed comment along with misleading unresolved references or missing braces. Reported line numbers can point elsewhere, making the problem easy to mistake for a file-write race.
+
+The closure check scans all 132 Kotlin files in about 0.7 seconds. The complete `--all --ci` check takes about 16 seconds (93% of that time is spent comparing bracket baselines with individual `git show` calls), still far less than a roughly three-minute compilation. ktlint and detekt do not catch these lexical errors.
 
 ```bash
-python3 scripts/architecture_check.py             # 检查全部
-python3 scripts/architecture_check.py --verbose   # 附带打印各模块依赖
+python3 scripts/kotlin_sanity_check.py              # Check only modified Git working-tree files
+python3 scripts/kotlin_sanity_check.py --all         # Check the entire repository
+python3 scripts/kotlin_sanity_check.py --audit       # Audit code smells only
+python3 scripts/kotlin_sanity_check.py --all --ci    # Same hard gate as CI; exit code 1 on failure
+python3 scripts/kotlin_sanity_check.py a.kt b.kt     # Check explicitly named files
 ```
 
-白名单写在脚本的 `ALLOWED` 里，来源是 `AGENTS.md` §2.2。
-**改依赖方向时，先改 AGENTS.md，再改脚本——两者不一致视为缺陷。**
+This check is part of CI in the Kotlin sanity check step of `.github/workflows/build.yml`, before tests and compilation. Run it locally before committing to catch lexical errors early.
 
-已挂到 CI，在 Kotlin sanity check 之后、`assembleDebug` 之前执行。
+## architecture_check.py — Module dependency direction
 
-## restore_oa_msg_from_flow.py — 从 Token 流水重建会话消息日志
+Section 2.2 of `AGENTS.md` defines the dependency direction for the seven Gradle modules. This script turns that documented convention into an executable hard gate: it parses `project(":X")` declarations in each module's `build.gradle.kts`, compares them with an allowlist, and fails with exit code 1 if a dependency is not allowed.
 
-`oa_msg_<sid>.json` 被写成「只剩 session header 行」（空写事故）时的第二恢复源。
-Token 看板流水 `oa_flow_<sid>_<seq>.jsonl` 的每行 `reqText` 里内嵌了该轮完整请求体
-（`input` = system/user/assistant 消息 + function_call/output），本脚本把**所有 flow 行 input
-的并集**按「最全的一行」的顺序重建回 `oa_msg` 事件行（seq 0..n-1 连续）。
+It also checks that the pure JVM module (`tool-compiler`) does not contain `import android.` statements. This is required for running its tests without the Android SDK.
 
 ```bash
-python3 scripts/restore_oa_msg_from_flow.py <session_dir>            # dry-run，只打印统计
-python3 scripts/restore_oa_msg_from_flow.py <session_dir> --write    # 写回（原文件备份为 .broken.bak）
+python3 scripts/architecture_check.py
+python3 scripts/architecture_check.py --verbose
 ```
 
-限制：flow 只覆盖流水还在的时段（分片超 100 MB 会淘汰旧片），更早历史与
-该工具落盘前的助手正文（respText 只有首帧的时代）重建不出来。
+The allowlist is defined in the script's `ALLOWED` constant and is based on section 2.2 of `AGENTS.md`. **When changing dependency direction, update AGENTS.md first and then update this script. A mismatch between the two is a defect.**
 
+The check runs in CI after Kotlin sanity checks and before `assembleDebug`.
+
+## restore_oa_msg_from_flow.py — Rebuild a session message log from token-flow records
+
+This is a secondary recovery source for cases where `oa_msg_<sid>.json` has been reduced to only its session-header line (an empty-write incident).
+
+Each line in the token-flow log `oa_flow_<sid>_<seq>.jsonl` contains a complete request body embedded in `reqText`. Its `input` field includes system/user/assistant messages and function_call/output entries. This script merges the inputs from all flow records and reconstructs the `oa_msg` event lines in the order of the most complete record, with contiguous sequence numbers from 0 to n-1.
+
+```bash
+python3 scripts/restore_oa_msg_from_flow.py <session_dir>            # Dry run; print statistics only
+python3 scripts/restore_oa_msg_from_flow.py <session_dir> --write    # Write the result; back up the original as .broken.bak
+```
+
+Limitations: flow records cover only periods for which the logs still exist (old segments are removed when a segment exceeds 100 MB). Earlier history and assistant message bodies from before this tool was written to disk (when `respText` contained only the first frame) cannot be reconstructed.
