@@ -319,8 +319,16 @@ open_installer() {
             SHARED_DOWNLOADS="${HOME}/storage/downloads"
             if [ -d "$SHARED_DOWNLOADS" ] && [ -w "$SHARED_DOWNLOADS" ]; then
                 cp "$APK" "$SHARED_DOWNLOADS/$ASSET"
-                printf 'SAI detected (%s). Select %s from Downloads in SAI.\n' "$SAI_PACKAGE" "$ASSET"
-                am start -a android.intent.action.MAIN -p "$SAI_PACKAGE"
+                printf 'SAI detected (%s). Opening its launcher; select %s from Downloads.\n' "$SAI_PACKAGE" "$ASSET"
+                if command -v monkey >/dev/null 2>&1; then
+                    monkey -p "$SAI_PACKAGE" 1 >/dev/null 2>&1 && return
+                fi
+                # Fallback for devices where the launcher utility is unavailable.
+                if am start -a android.intent.action.MAIN \
+                    -c android.intent.category.LAUNCHER -p "$SAI_PACKAGE"; then
+                    return
+                fi
+                printf 'Could not launch SAI automatically; open it from the app drawer. APK is in Downloads.\n' >&2
                 return
             fi
             printf 'SAI detected (%s), but shared Downloads is unavailable. Run termux-setup-storage and retry.\n' "$SAI_PACKAGE" >&2
@@ -368,7 +376,7 @@ if [ -n "$INSTALLED_APK" ]; then
             fi
             printf 'Installation command completed.\n'
         else
-            printf 'Opening Android Package Installer; confirm the update to preserve app data.\n'
+            printf 'Opening installer; confirm the update to preserve app data.\n'
             open_installer
         fi
         exit 0
@@ -416,6 +424,6 @@ if [ "$ROOT_MODE" -eq 1 ]; then
     fi
     printf 'Installation command completed.\n'
 else
-    printf 'Opening Android Package Installer; confirm the installation.\n'
+    printf 'Opening installer; confirm the installation.\n'
     open_installer
 fi
