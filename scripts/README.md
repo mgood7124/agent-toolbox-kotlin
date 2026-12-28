@@ -22,6 +22,28 @@ Requirements: `curl` and `python3`. The script prefers `apksigner`; if it is una
 
 **Signing-key caveat:** the current release workflow generates a fresh random signing key for each release. Therefore, successive releases normally have different signing certificates and require uninstall/reinstall, losing app data. The comparison is intentional: it prevents Android's opaque signature-mismatch failure and avoids uninstalling when an update can preserve data. A stable private release key would be required for seamless future upgrades.
 
+
+## setup-release-signing-key.sh — Provision or repair the persistent Android signing key
+
+Run once from a trusted machine with JDK `keytool`, Python 3, and GitHub CLI authenticated with permission to manage repository Actions secrets:
+
+```bash
+gh auth login
+bash scripts/setup-release-signing-key.sh
+```
+
+The script keeps a protected local keystore under `~/.config/agent-toolbox/` and uploads its base64 data and random passwords to these repository Actions secrets:
+
+- `ANDROID_RELEASE_KEYSTORE_BASE64`
+- `ANDROID_RELEASE_KEYSTORE_PASSWORD`
+- `ANDROID_RELEASE_KEY_PASSWORD`
+
+The release workflow restores and validates that same keystore before building, so signing identity remains stable across runner instances and releases. The private key is never committed to Git or attached to releases.
+
+If the local keystore is missing, corrupt, or its password files are missing/invalid, the script generates a replacement and updates the GitHub secrets. Use `--force` to deliberately rotate a valid key; doing so changes the signing identity, so already-installed builds will need uninstall/reinstall and their app data will be lost.
+
+GitHub Actions cannot read back or rewrite its own repository secrets using the standard `GITHUB_TOKEN`. Therefore, if the GitHub secrets themselves are deleted or corrupted, rerun this provisioning script from a trusted machine to generate and upload a replacement. The release workflow fails closed instead of silently generating a different key on every CI run.
+
 ## setup-aapt2-arm.sh — Enable native AAPT2 on AArch64 hosts
 
 Google Maven provides AAPT2 only as an x86_64 Linux binary. On AArch64 hosts (such as Android devices running PRoot Debian or a mixed Termux environment), resource compilation can fail with an error like:
