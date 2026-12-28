@@ -18,7 +18,7 @@ The script selects the latest stable GitHub release's `agent-toolbox-android-n-r
 
 Use `--yes` to skip the mismatch/uninstall confirmation prompt (Android's own installer confirmation still applies on unrooted devices). Do not use it unless you accept losing the installed app's local data when the signing certificate differs.
 
-Requirements: `curl`, `python3`, and `apksigner` from Android SDK Build Tools. Set `APKSIGNER=/path/to/apksigner` if it is not on `PATH`. On unrooted Termux, `termux-open` (provided by Termux) is used to open the installer.
+Requirements: `curl` and `python3`. The script prefers `apksigner`; if it is unavailable or cannot read the APK signature, it falls back to extracting v1/JAR certificate blocks and inspecting them with `keytool` or `openssl` when available. If no method can establish both signing identities, it **assumes a mismatch** and uses the uninstall/reinstall path rather than risking an update with an unknown signer. On unrooted Termux, `termux-open` (provided by Termux) is used to open the installer.
 
 **Signing-key caveat:** the current release workflow generates a fresh random signing key for each release. Therefore, successive releases normally have different signing certificates and require uninstall/reinstall, losing app data. The comparison is intentional: it prevents Android's opaque signature-mismatch failure and avoids uninstalling when an update can preserve data. A stable private release key would be required for seamless future upgrades.
 
