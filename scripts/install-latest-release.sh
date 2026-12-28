@@ -85,9 +85,9 @@ assets = {item.get("name"): item.get("browser_download_url") for item in release
 if not assets.get(sys.argv[2]):
     raise SystemExit("The latest release does not contain " + sys.argv[2])
 with open(sys.argv[3], "w", encoding="utf-8") as out:
-    out.write(release.get("tag_name", "unknown") + "\\n")
-    out.write(assets[sys.argv[2]] + "\\n")
-    out.write((assets.get("SHA256SUMS.txt") or "") + "\\n")
+    out.write(release.get("tag_name", "unknown") + "\n")
+    out.write(assets[sys.argv[2]] + "\n")
+    out.write((assets.get("SHA256SUMS.txt") or "") + "\n")
 PY
 RELEASE_TAG="$(sed -n '1p' "$TMP_DIR/metadata")"
 APK_URL="$(sed -n '2p' "$TMP_DIR/metadata")"
