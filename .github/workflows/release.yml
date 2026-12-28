@@ -29,6 +29,11 @@ jobs:
           java-version: "17"
           cache: gradle
 
+      - name: Install Gradle 8.13 (wrapper JAR is absent from this repository)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
@@ -55,8 +60,7 @@ jobs:
 
       - name: Build signed release APK
         run: |
-          chmod +x ./gradlew
-          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          gradle :app:assembleRelease --no-daemon --stacktrace
 
       - name: Verify APK signature and Android compatibility
         run: |
