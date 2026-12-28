@@ -302,6 +302,34 @@ elif command -v su >/dev/null 2>&1 && su -c id 2>/dev/null | grep -q 'uid=0'; th
 fi
 
 open_installer() {
+    # SAI's legacy ContentUriFileDescriptor expects a non-null DISPLAY_NAME.
+    # Termux's content provider may omit that column, so give SAI a regular
+    # shared-storage file URI instead of the Termux content:// URI.
+    if command -v pm >/dev/null 2>&1 && command -v am >/dev/null 2>&1; then
+        SAI_PACKAGE=""
+        for candidate in com.aefyr.sai com.mtv.sai; do
+            if pm path "$candidate" >/dev/null 2>&1; then
+                SAI_PACKAGE="$candidate"
+                break
+            fi
+        done
+
+        if [ -n "$SAI_PACKAGE" ]; then
+            SHARED_DOWNLOADS="${HOME}/storage/downloads"
+            if [ -d "$SHARED_DOWNLOADS" ] && [ -w "$SHARED_DOWNLOADS" ]; then
+                SAI_APK="$SHARED_DOWNLOADS/$ASSET"
+                cp "$APK" "$SAI_APK"
+                printf 'SAI detected (%s); opening shared-storage APK.\n' "$SAI_PACKAGE"
+                am start -a android.intent.action.VIEW \
+                    -t application/vnd.android.package-archive \
+                    -d "file://$SAI_APK" \
+                    -p "$SAI_PACKAGE"
+                return
+            fi
+            printf 'SAI detected (%s), but shared Downloads is unavailable. Run termux-setup-storage and retry.\n' "$SAI_PACKAGE" >&2
+        fi
+    fi
+
     if command -v termux-open >/dev/null 2>&1; then
         termux-open --view --chooser "$APK"
     elif command -v am >/dev/null 2>&1; then
