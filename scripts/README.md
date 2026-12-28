@@ -1,5 +1,27 @@
 # Build Helper Scripts
 
+
+## install-latest-release.sh — Download, verify, and install the latest Android release
+
+Run this on the Android device (for example, from Termux):
+
+```bash
+bash scripts/install-latest-release.sh
+```
+
+The script selects the latest stable GitHub release's `agent-toolbox-android-n-release.apk`, downloads it, and checks it against the release's `SHA256SUMS.txt`. It then uses Android SDK Build Tools' `apksigner` to compare the SHA-256 signing-certificate digest of the downloaded APK with the installed `com.mcp` APK **before** attempting an update.
+
+- **Same signer:** updates in place, preserving application data.
+- **Different signer:** Android does not permit an in-place update. The script warns that uninstalling deletes local app data and asks for confirmation, then installs the new APK.
+- **Unrooted device:** launches Android's normal uninstall and package-installer screens and waits for uninstall confirmation when necessary.
+- **Rooted device:** uses `pm uninstall` / `pm install` directly.
+
+Use `--yes` to skip the mismatch/uninstall confirmation prompt (Android's own installer confirmation still applies on unrooted devices). Do not use it unless you accept losing the installed app's local data when the signing certificate differs.
+
+Requirements: `curl`, `python3`, and `apksigner` from Android SDK Build Tools. Set `APKSIGNER=/path/to/apksigner` if it is not on `PATH`. On unrooted Termux, `termux-open` (provided by Termux) is used to open the installer.
+
+**Signing-key caveat:** the current release workflow generates a fresh random signing key for each release. Therefore, successive releases normally have different signing certificates and require uninstall/reinstall, losing app data. The comparison is intentional: it prevents Android's opaque signature-mismatch failure and avoids uninstalling when an update can preserve data. A stable private release key would be required for seamless future upgrades.
+
 ## setup-aapt2-arm.sh — Enable native AAPT2 on AArch64 hosts
 
 Google Maven provides AAPT2 only as an x86_64 Linux binary. On AArch64 hosts (such as Android devices running PRoot Debian or a mixed Termux environment), resource compilation can fail with an error like:
