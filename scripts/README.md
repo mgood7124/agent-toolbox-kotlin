@@ -1,7 +1,7 @@
 # Build Helper Scripts
 
 
-## install-latest-release.sh — Download, verify, and install the latest Android release
+## install-latest-release.sh — Download and install the latest Android release
 
 Run this on the Android device (for example, from Termux):
 
@@ -9,40 +9,19 @@ Run this on the Android device (for example, from Termux):
 bash scripts/install-latest-release.sh
 ```
 
-The script selects the latest stable GitHub release's `agent-toolbox-android-n-release.apk`, downloads it, and checks it against the release's `SHA256SUMS.txt`. It then uses Android SDK Build Tools' `apksigner` to compare the SHA-256 signing-certificate digest of the downloaded APK with the installed `com.mcp` APK **before** attempting an update.
+The script downloads `agent-toolbox-android-n-release.apk` from the latest stable **GitHub Release** using the GitHub Releases API and verifies its `SHA256SUMS.txt` checksum when present.
 
-- **Same signer:** updates in place, preserving application data.
-- **Different signer:** Android does not permit an in-place update. The script warns that uninstalling deletes local app data and asks for confirmation, then installs the new APK.
-- **Unrooted device:** launches Android's normal uninstall and package-installer screens and waits for uninstall confirmation when necessary.
+- **App not installed:** skips all signing-certificate inspection and uninstall checks, then opens Android’s package installer (or installs directly with root).
+- **App already installed, same signer:** updates in place and preserves app data.
+- **App already installed, different or unknown signer:** warns that uninstalling deletes local app data, asks for confirmation, then installs the release.
+- **Unrooted device:** launches Android’s normal uninstall and package-installer screens and waits for uninstall confirmation when necessary.
 - **Rooted device:** uses `pm uninstall` / `pm install` directly.
 
-Use `--yes` to skip the mismatch/uninstall confirmation prompt (Android's own installer confirmation still applies on unrooted devices). Do not use it unless you accept losing the installed app's local data when the signing certificate differs.
+Use `--yes` to skip the script’s mismatch/uninstall confirmation prompt. Android’s own installer confirmation still applies on unrooted devices.
 
-Requirements: `curl` and `python3`. The script prefers `apksigner`; if it is unavailable or cannot read the APK signature, it falls back to extracting v1/JAR certificate blocks and inspecting them with `keytool` or `openssl` when available. If no method can establish both signing identities, it **assumes a mismatch** and uses the uninstall/reinstall path rather than risking an update with an unknown signer. On unrooted Termux, `termux-open` (provided by Termux) is used to open the installer.
+Requirements: `curl` and `python3`. When an app is already installed, the script prefers `apksigner`; if unavailable, it falls back to v1/JAR certificate inspection with `keytool` or `openssl`. If no method can establish both signing identities, it assumes a mismatch. On unrooted Termux, `termux-open` is used to open the installer.
 
-**Signing-key behavior:** the release workflow now restores one persistent private signing key from GitHub Actions secrets. Successive releases therefore keep the same signing identity and can update in place without deleting app data. The installer still compares signatures and safely assumes mismatch if it cannot establish both identities.
-
-
-## setup-release-signing-key.sh — Provision or repair the persistent Android signing key
-
-Run once from a trusted machine with JDK `keytool`, Python 3, and GitHub CLI authenticated with permission to manage repository Actions secrets:
-
-```bash
-gh auth login
-bash scripts/setup-release-signing-key.sh
-```
-
-The script keeps a protected local keystore under `~/.config/agent-toolbox/` and uploads its base64 data and random passwords to these repository Actions secrets:
-
-- `ANDROID_RELEASE_KEYSTORE_BASE64`
-- `ANDROID_RELEASE_KEYSTORE_PASSWORD`
-- `ANDROID_RELEASE_KEY_PASSWORD`
-
-The release workflow restores and validates that same keystore before building, so signing identity remains stable across runner instances and releases. The private key is never committed to Git or attached to releases.
-
-If the local keystore is missing, corrupt, or its password files are missing/invalid, the script generates a replacement and updates the GitHub secrets. Use `--force` to deliberately rotate a valid key; doing so changes the signing identity, so already-installed builds will need uninstall/reinstall and their app data will be lost.
-
-GitHub Actions cannot read back or rewrite its own repository secrets using the standard `GITHUB_TOKEN`. Therefore, if the GitHub secrets themselves are deleted or corrupted, rerun this provisioning script from a trusted machine to generate and upload a replacement. The release workflow fails closed instead of silently generating a different key on every CI run.
+**Signing-key behavior:** each GitHub Actions release run generates a fresh random signing key. The key is not stored in repository secrets or published. Consequently, later releases normally have a different signing identity and require uninstalling the previous app before installation; app data will be lost. This is intentional because preserving signing identity is not a requirement.
 
 ## setup-aapt2-arm.sh — Enable native AAPT2 on AArch64 hosts
 
