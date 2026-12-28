@@ -1,34 +1,34 @@
-# JNI 原生运行时
+# JNI Native Runtime
 
-本目录包含 Android ARM64 预编译的原生运行时组件，供 App 通过 `run_bash` 使用。
+This directory contains prebuilt native runtime components for Android ARM64. The app uses them through tools such as `run_bash`.
 
-## 目录结构
+## Directory structure
 
 ```
 jni/
-├── bash/                # Bash 5.2.37 for Android（静态链接）
-│   └── bash             # ARM64 ELF 二进制
-└── git/                 # Git 2.55.0 for Android（静态链接，HTTPS 支持）
-    ├── git              # Git 主程序
-    ├── git-remote-https # HTTPS 传输助手（含 libcurl + OpenSSL）
-    └── README.md        # 构建说明
+├── bash/                # Statically linked Bash 5.2.37 for Android
+│   └── bash             # ARM64 ELF binary
+└── git/                 # Statically linked Git 2.55.0 for Android (HTTPS support)
+    ├── git              # Git executable
+    ├── git-remote-https # HTTPS transport helper (includes libcurl + OpenSSL)
+    └── README.md        # Build notes
 ```
 
-## 内嵌工具
+## Bundled tools
 
-| 工具 | 路径 | 用途 | 构建 / 获取 |
-|------|------|------|-------------|
-| Bash 5.2.37 | `app/jni/bash/bash` | 设备端 shell 命令执行 | NDK 静态编译 |
-| Git 2.55.0 (+HTTPS) | `app/jni/git/git` + `app/jni/git/git-remote-https` | 设备端 git 操作（HTTPS clone/push/fetch） | NDK 交叉编译（OpenSSL + libcurl 静态链接） |
+| Tool | Path | Purpose | Build / source |
+|---|---|---|---|
+| Bash 5.2.37 | `app/jni/bash/bash` | On-device shell command execution | Statically compiled with the NDK |
+| Git 2.55.0 (+HTTPS) | `app/jni/git/git` + `app/jni/git/git-remote-https` | On-device Git operations (HTTPS clone/push/fetch) | NDK cross-compilation (statically linked OpenSSL + libcurl) |
 
-## 集成方式
+## Integration
 
 ### Bash
-- 路径: `app/jni/bash/bash`
-- 使用: `run_bash` 工具优先尝试 Termux bash，未就绪时回退内置二进制
+- Path: `app/jni/bash/bash`
+- The `run_bash` tool tries Termux Bash first and falls back to the bundled binary when Termux is unavailable.
 
 ### Git
-- 路径: `app/jni/git/git` + `app/jni/git/git-remote-https`
-- 推荐使用 Termux 安装: `apt install git`（可获得完整 Git 生态）
-- 注意: `git-remote-https` 是独立 ELF 二进制，Git 的远程助手机制要求它独立可执行
-- HTTPS 支持: 静态链接 OpenSSL + libcurl，可直接 clone/fetch/push
+- Paths: `app/jni/git/git` and `app/jni/git/git-remote-https`
+- Installing Git in Termux is recommended: `apt install git` (provides the full Git ecosystem).
+- Note: `git-remote-https` is a separate ELF executable. Git's remote-helper mechanism requires it to be independently executable.
+- HTTPS support: OpenSSL and libcurl are statically linked, enabling clone/fetch/push directly.
