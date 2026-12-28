@@ -303,7 +303,7 @@ fi
 
 open_installer() {
     if command -v termux-open >/dev/null 2>&1; then
-        termux-open --view "$APK"
+        termux-open --view --chooser "$APK"
     elif command -v am >/dev/null 2>&1; then
         am start -a android.intent.action.VIEW \
             -t application/vnd.android.package-archive \
