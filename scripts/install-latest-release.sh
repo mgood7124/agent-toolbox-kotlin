@@ -263,7 +263,7 @@ case "$OUTPUT_APK" in
     "$APK") ;;
     *) cp "$APK" "$OUTPUT_APK" ;;
 esac
-printf 'Verified APK saved to: %s\\n' "$OUTPUT_APK"
+printf 'Verified APK saved to: %s\n' "$OUTPUT_APK"
 
 # Check platform compatibility before handing the APK to Android's installer.
 if command -v getprop >/dev/null 2>&1; then
@@ -273,19 +273,19 @@ if command -v getprop >/dev/null 2>&1; then
     if [ -n "$ANDROID_API" ] && [ "$ANDROID_API" -lt 24 ] 2>/dev/null; then
         die "This release requires Android 7.0/API 24 or newer; device reports API $ANDROID_API."
     fi
-    printf 'Android API: %s; supported ABIs: %s\\n' "${ANDROID_API:-unknown}" "${DEVICE_ABIS:-unknown}"
+    printf 'Android API: %s; supported ABIs: %s\n' "${ANDROID_API:-unknown}" "${DEVICE_ABIS:-unknown}"
     if [ -n "$DEVICE_ABIS" ]; then
         case ",$DEVICE_ABIS," in
             *,arm64-v8a,*) ;;
             *) die "This release contains arm64-v8a native libraries only, but this device does not report arm64-v8a support. A 32-bit-only Android system cannot install/run this release." ;;
         esac
     else
-        printf 'Warning: could not determine device ABIs; skipping the ABI preflight.\\n' >&2
+        printf 'Warning: could not determine device ABIs; skipping the ABI preflight.\n' >&2
     fi
 fi
 
 if [ "$NO_INSTALL" -eq 1 ]; then
-    printf 'Download/verification complete; installation skipped (--no-install).\\n'
+    printf 'Download/verification complete; installation skipped (--no-install).\n'
     exit 0
 fi
 
