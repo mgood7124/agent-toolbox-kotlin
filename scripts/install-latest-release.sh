@@ -119,7 +119,13 @@ else
     printf 'Warning: release has no SHA256SUMS.txt; skipping checksum verification.\n' >&2
 fi
 
-APK="$TMP_DIR/$ASSET"
+# Keep the APK outside the temporary workspace: Android's installer may
+# still be reading it after termux-open returns and this script exits.
+DOWNLOAD_DIR="${HOME:-${PREFIX:-.}}/.cache/agent-toolbox"
+mkdir -p "$DOWNLOAD_DIR"
+APK="$DOWNLOAD_DIR/$ASSET"
+cp "$TMP_DIR/$ASSET" "$APK"
+
 NEW_CERT_OUTPUT="$("$APKSIGNER" verify --print-certs "$APK" 2>&1)" ||
     die "Could not verify the downloaded APK signature: $NEW_CERT_OUTPUT"
 NEW_CERT="$(printf '%s\n' "$NEW_CERT_OUTPUT" | sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\1/p' | tr '[:upper:]' '[:lower:]' | sort -u)"
