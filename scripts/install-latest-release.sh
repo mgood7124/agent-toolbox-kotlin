@@ -144,47 +144,98 @@ printf 'Checking the latest release of %s...\n' "$REPOSITORY"
 curl -fsSL --retry 3 -H 'Accept: application/vnd.github+json' \
     -H 'X-GitHub-Api-Version: 2022-11-28' "$API_URL" -o "$TMP_DIR/release.json"
 
-# Extract release metadata without requiring jq.
+# Extract release metadata without requiring jq. Prefer GitHub's per-asset
+# digest (sha256:...), then fall back to the published SHA256SUMS.txt file.
 python3 - "$TMP_DIR/release.json" "$ASSET" "$TMP_DIR/metadata" <<'PY'
 import json, sys
 with open(sys.argv[1], encoding="utf-8") as stream:
     release = json.load(stream)
-assets = {item.get("name"): item.get("browser_download_url") for item in release.get("assets", [])}
-if not assets.get(sys.argv[2]):
+assets = {item.get("name"): item for item in release.get("assets", [])}
+apk = assets.get(sys.argv[2])
+if not apk or not apk.get("browser_download_url"):
     raise SystemExit("The latest release does not contain " + sys.argv[2])
+digest = (apk.get("digest") or "").lower()
+if digest.startswith("sha256:"):
+    digest = digest[7:]
+else:
+    digest = ""
 with open(sys.argv[3], "w", encoding="utf-8") as out:
-    out.write(release.get("tag_name", "unknown") + "\n")
-    out.write(assets[sys.argv[2]] + "\n")
-    out.write((assets.get("SHA256SUMS.txt") or "") + "\n")
+    out.write(release.get("tag_name", "unknown") + "\\n")
+    out.write(apk["browser_download_url"] + "\\n")
+    out.write((assets.get("SHA256SUMS.txt", {}).get("browser_download_url") or "") + "\\n")
+    out.write(digest + "\\n")
 PY
 RELEASE_TAG="$(sed -n '1p' "$TMP_DIR/metadata")"
 APK_URL="$(sed -n '2p' "$TMP_DIR/metadata")"
 SUMS_URL="$(sed -n '3p' "$TMP_DIR/metadata")"
+EXPECTED_SHA256="$(sed -n '4p' "$TMP_DIR/metadata")"
 
-printf 'Downloading %s (%s)...\n' "$ASSET" "$RELEASE_TAG"
-curl -fL --retry 3 "$APK_URL" -o "$TMP_DIR/$ASSET"
+# Resolve the expected checksum before downloading the APK. Older releases may
+# not expose the API asset digest, so inspect their checksum manifest instead.
+DOWNLOAD_DIR="${HOME:-${PREFIX:-.}}/.cache/agent-toolbox"
+mkdir -p "$DOWNLOAD_DIR"
+APK="$DOWNLOAD_DIR/$ASSET"
 
-if [ -n "$SUMS_URL" ]; then
+if [ -z "$EXPECTED_SHA256" ] && [ -n "$SUMS_URL" ]; then
     curl -fsSL --retry 3 "$SUMS_URL" -o "$TMP_DIR/SHA256SUMS.txt"
-    python3 - "$TMP_DIR/$ASSET" "$TMP_DIR/SHA256SUMS.txt" "$ASSET" <<'PY'
-import hashlib, pathlib, sys
-apk = pathlib.Path(sys.argv[1])
-expected_name = sys.argv[3]
-expected = None
-for line in pathlib.Path(sys.argv[2]).read_text(encoding="utf-8").splitlines():
+    EXPECTED_SHA256="$(python3 - "$TMP_DIR/SHA256SUMS.txt" "$ASSET" <<'PY'
+import pathlib, re, sys
+name = sys.argv[2]
+for line in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
     fields = line.strip().split()
-    if len(fields) >= 2 and fields[-1].lstrip("*") == expected_name:
-        expected = fields[0].lower()
+    if len(fields) < 2:
+        continue
+    filename = fields[-1].lstrip("*")
+    if pathlib.PurePosixPath(filename).name == name and re.fullmatch(r"[0-9a-fA-F]{64}", fields[0]):
+        print(fields[0].lower())
         break
-if not expected:
-    raise SystemExit("No SHA-256 entry found for " + expected_name)
-actual = hashlib.sha256(apk.read_bytes()).hexdigest()
-if actual != expected:
-    raise SystemExit("SHA-256 mismatch: downloaded APK failed integrity verification")
-print("SHA-256 checksum verified.")
 PY
+)"
+fi
+
+if [ -n "$EXPECTED_SHA256" ]; then
+    printf 'Expected SHA-256: %s\\n' "$EXPECTED_SHA256"
+    if [ -f "$APK" ]; then
+        CACHED_SHA256="$(python3 - "$APK" <<'PY'
+import hashlib, pathlib, sys
+h = hashlib.sha256()
+with pathlib.Path(sys.argv[1]).open("rb") as stream:
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        h.update(chunk)
+print(h.hexdigest())
+PY
+)"
+        if [ "$CACHED_SHA256" = "$EXPECTED_SHA256" ]; then
+            printf 'Cached APK already matches release checksum; skipping download.\\n'
+            cp "$APK" "$TMP_DIR/$ASSET"
+        else
+            printf 'Cached APK checksum differs; downloading updated release APK.\\n'
+            rm -f "$APK"
+        fi
+    fi
 else
-    printf 'Warning: release has no SHA256SUMS.txt; skipping checksum verification.\n' >&2
+    printf 'Warning: no usable SHA-256 entry found for %s; cannot compare cached APK.\\n' "$ASSET" >&2
+fi
+
+if [ ! -f "$TMP_DIR/$ASSET" ]; then
+    printf 'Downloading %s (%s)...\\n' "$ASSET" "$RELEASE_TAG"
+    curl -fL --retry 3 "$APK_URL" -o "$TMP_DIR/$ASSET"
+fi
+
+if [ -n "$EXPECTED_SHA256" ]; then
+    ACTUAL_SHA256="$(python3 - "$TMP_DIR/$ASSET" <<'PY'
+import hashlib, pathlib, sys
+h = hashlib.sha256()
+with pathlib.Path(sys.argv[1]).open("rb") as stream:
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        h.update(chunk)
+print(h.hexdigest())
+PY
+)"
+    [ "$ACTUAL_SHA256" = "$EXPECTED_SHA256" ] || die "SHA-256 mismatch: APK failed integrity verification"
+    printf 'SHA-256 checksum verified.\\n'
+else
+    printf 'Warning: release did not publish a usable SHA-256 checksum; integrity verification was skipped.\\n' >&2
 fi
 
 # Keep the APK outside the temporary workspace: Android's installer may
