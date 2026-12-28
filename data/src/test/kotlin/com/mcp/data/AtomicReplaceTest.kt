@@ -1,6 +1,7 @@
 package com.mcp.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -8,19 +9,19 @@ import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * 原子替换的跨平台语义。
+ * Cross-platform semantics for atomic replacement.
  *
- * 为什么必须钉住：`replaceFileAtomically` 的两条路径各管一类平台，删掉任何一条都会
- * 在某类设备上静默失效，而失效的表现是「文件没坏、但内容还是旧的」——最难查的那种。
+ * Why this behavior must be pinned down:`replaceFileAtomically` has two paths that each serve a different class of platforms. Removing either path
+ * silently breaks some devices. The file remains intact but retains its old contents — one of the hardest failure modes to diagnose.
  *
- *  - Android/Linux：`File.renameTo` 直接覆盖且原子（API 1 就有）。
- *  - Windows：`renameTo` 覆盖不了已存在的目标，只有 `Files.move(REPLACE_EXISTING)` 能。
- *  - API 24/25（minSdk=24，未开 desugaring）：`java.nio.file` **不存在**，
- *    所以公开入口必须在调用它之前就按 SDK 返回。
+ *  - Android/Linux:`File.renameTo` atomically replaces an existing target (available since API 1).
+ *  - Windows:`renameTo` cannot replace an existing target; only `Files.move(REPLACE_EXISTING)` can.
+ *  - API 24/25(minSdk=24, no desugaring):`java.nio.file` **不存在**，
+ *    so the public entry point must branch on the SDK before referencing it.
  *
- * 单测跑在 JVM 上，`android.os.Build.VERSION.SDK_INT` 是 stub（返回 0），因此
- * 公开入口在这里等价于「API 24 设备」——正好可以直接验证旧平台分支；
- * 而 API 26+ 的 NIO 路径由 [nioReplaceExisting] 直接覆盖。
+ * Local JVM tests run with`android.os.Build.VERSION.SDK_INT` stubbed to 0, so
+ * the public entry point behaves like the API 24 branch, allowing us to test the legacy path directly;
+ * the API 26+ NIO path is tested through [nioReplaceExisting] 直接覆盖。
  */
 class AtomicReplaceTest {
 
@@ -32,8 +33,8 @@ class AtomicReplaceTest {
         }
 
     @Test
-    fun `目标不存在时 renameTo 直接建立`() {
-        // 这条与平台无关：目标不存在时 rename(2) 本来就能成功，旧机型也走这条。
+    fun `renameTo creates a target when it does not exist`() {
+        // Platform-independent: rename(2) can create a target when it does not exist.
         val dir = tempDir()
         val target = File(dir, "new.json")
         val tmp = File(dir, "new.json.1.tmp")
@@ -45,65 +46,65 @@ class AtomicReplaceTest {
     }
 
     /**
-     * API 24/25 必须在不触碰 NIO 的情况下使用 renameTo。
-     * Android/Linux 的 rename(2) 能原子覆盖已存在目标；Windows JVM 则不能。
-     * SDK_INT 在本地 JVM 测试中为 0，因此这里验证旧 API 分支，并按宿主文件系统
-     * 对 renameTo 的实际能力断言结果。
+     * API 24/25 must use renameTo without touching NIO.
+     * Android/Linux 的 rename(2) 能原子覆盖已存在目标；Windows JVM 则不can.
+     * SDK_INT is 0 in local JVM tests, so this verifies the legacy API branch and asserts the result according to the host filesystem's
+     * actual renameTo behavior.
      */
     @Test
-    fun `API 24 上已存在目标时遵循宿主 renameTo 覆盖语义且不调用 NIO`() {
+    fun `API 24 follows host renameTo replacement semantics without calling NIO`() {
         val dir = tempDir()
         val target = File(dir, "sessions.json")
-        target.writeText("旧内容")
+        target.writeText("old content")
         val tmp = File(dir, "sessions.json.1.tmp")
-        tmp.writeText("新内容")
+        tmp.writeText("new content")
 
         val expected = !System.getProperty("os.name").lowercase().contains("windows")
-        assertEquals("API 24 分支必须直接使用宿主 renameTo 语义", expected, replaceFileAtomically(tmp, target))
+        assertEquals("The API 24 branch must use host renameTo semantics directly", expected, replaceFileAtomically(tmp, target))
         if (expected) {
-            assertEquals("成功后目标必须是新内容", "新内容", target.readText())
-            assertFalse("成功后临时文件应已移走", tmp.exists())
+            assertEquals("成功后目标必须是new content", "new content", target.readText())
+            assertFalse("The temporary file must be moved after success", tmp.exists())
         } else {
-            assertEquals("失败时目标必须保持原样", "旧内容", target.readText())
-            assertTrue("失败时 tmp 由调用方清理", tmp.exists())
+            assertEquals("The target must remain unchanged after failure", "old content", target.readText())
+            assertTrue("The caller must clean up the temporary file after failure", tmp.exists())
         }
         dir.deleteRecursively()
     }
 
     @Test
-    fun `API 26 及以上目标已存在时替换成功且内容为新内容`() {
-        // Windows 上这条就是 renameTo 的死穴：它对已存在目标必返 false，
-        // 只有 Files.move(REPLACE_EXISTING) 能替换。
+    fun `API 26 及以上目标已存在时替换成功且内容为new content`() {
+        // On Windows, this is the limitation of renameTo: it returns false for an existing target;
+        // only Files.move(REPLACE_EXISTING) can replace it.
         val dir = tempDir()
         val target = File(dir, "sessions.json")
-        target.writeText("旧内容")
+        target.writeText("old content")
         val tmp = File(dir, "sessions.json.1.tmp")
-        tmp.writeText("新内容")
+        tmp.writeText("new content")
 
-        assertTrue("目标已存在时也必须替换成功", nioReplaceExisting(tmp, target))
-        assertEquals("新内容", target.readText())
-        assertTrue("临时文件应已被移走", !tmp.exists())
+        assertTrue("Replacement must succeed even when the target already exists", nioReplaceExisting(tmp, target))
+        assertEquals("new content", target.readText())
+        assertTrue("The temporary file must have been moved", !tmp.exists())
         dir.deleteRecursively()
     }
 
     /**
-     * 并发替换同一目标：最终内容必须是**某一个写者的完整内容**。
+     * Concurrent replacement of one target: the final contents must be the complete contents written by exactly one writer.
      *
-     * 这条正是 LocalStore.saveSessions 曾经踩的坑——两个写者共用固定名 `xxx.json.tmp` 时，
-     * 它们会互相截断对方正在写的临时文件，先完成 rename 的那个把「另一份半截 JSON」
-     * 盖上主文件。用固定 tmp 名跑本用例，`finalText in payloads` 会失败。
+     * This reproduces a bug previously encountered by LocalStore.saveSessions: when two writers share a fixed name `xxx.json.tmp` they can truncate each other's temporary files.
+     * The first rename can then overwrite the main file with another writer's partial JSON.
+     * Using a fixed temporary filename in this test would make`finalText in payloads` fail.
      *
-     * ⚠️ 断言的是**原子性**而不是「永不失败」：Windows 上两个线程同时 rename 到同一目标
-     * 会偶发共享冲突（sharing violation），helper 如实返回 false。
-     * 这是平台事实，不该用重试掩盖 —— 真实调用点（LocalStore / FileTools / 压缩器）
-     * 都对 false 有各自的兜底。本用例只要求：失败不得留下半份内容、成功必须完整。
+     * The assertion checks atomicity, not guaranteed success: on Windows, concurrent renames to the same target
+     * can occasionally hit a sharing violation; the helper correctly returns false.
+     * Do not hide this platform behavior with retries. Real call sites (LocalStore / FileTools / compressor)
+     * each have their own fallback. This test requires only that failures never leave partial contents and successes are complete.
      */
     @Test
-    fun `并发替换同一目标时内容是某个写者的完整内容`() {
+    fun `concurrent replacements leave one writer's complete content`() {
         val dir = tempDir()
         val target = File(dir, "sessions.json")
         target.writeText("init")
-        // 长度各不相同：半截写入会立刻暴露成「既不是 A 也不是 B」。
+        // Different payload lengths make partial writes immediately distinguishable.
         val payloads = (0 until 8).map { i -> "w$i:" + (i + 1).toString().repeat(20_000) }
         val failures = AtomicInteger(0)
         val attempts = AtomicInteger(0)
@@ -118,7 +119,7 @@ class AtomicReplaceTest {
                         attempts.incrementAndGet()
                         if (!nioReplaceExisting(tmp, target)) {
                             failures.incrementAndGet()
-                            // 真实调用点同样要自己清 tmp（helper 失败时不动目标、不删 tmp）。
+                            // Call sites must also clean up the temporary file when the helper fails.
                             tmp.delete()
                         }
                     }
@@ -130,39 +131,39 @@ class AtomicReplaceTest {
         threads.forEach { it.start() }
         threads.forEach { it.join(60_000) }
 
-        assertTrue("并发替换不得抛异常: " + errors.joinToString { it.message ?: it.toString() }, errors.isEmpty())
-        assertTrue("线程未在 60s 内结束（疑似卡在文件锁上）", threads.none { it.isAlive })
+        assertTrue("Concurrent replacement must not throw: " + errors.joinToString { it.message ?: it.toString() }, errors.isEmpty())
+        assertTrue("Threads did not finish within 60 seconds (possible file-lock deadlock)", threads.none { it.isAlive })
         val finalText = target.readText()
         assertTrue(
-            "最终内容必须是某一写者的完整内容（失败 ${failures.get()}/${attempts.get()} 次），实得 " +
-                finalText.length + " 字节（写者长度: " + payloads.joinToString { it.length.toString() } + "）",
+            "Final contents must be one writer's complete payload (failures ${failures.get()}/${attempts.get()}), got " +
+                finalText.length + " bytes (writer lengths: " + payloads.joinToString { it.length.toString() } + " )",
             payloads.contains(finalText),
         )
-        assertTrue("320 次替换不该全部失败", failures.get() < attempts.get())
+        assertTrue("All 320 replacement attempts must not fail", failures.get() < attempts.get())
         val leftovers = dir.listFiles()!!.filter { it.name.endsWith(".tmp") }.map { it.name }
-        assertEquals("不得残留临时文件", emptyList<String>(), leftovers)
+        assertEquals("No temporary files should remain", emptyList<String>(), leftovers)
         dir.deleteRecursively()
     }
 
     /**
-     * 源码契约：公开入口必须在碰 `java.nio.file` 之前按 SDK 返回。
+     * Source contract: the public entry point must branch on the SDK before touching `java.nio.file` java.nio.file.
      *
-     * 这条防的是「把两条路径合并成 try/catch」的退化写法——那在 Android 7.x 上会抛
-     * `NoClassDefFoundError`，而单测跑在 JVM 上永远发现不了（类在 JVM 里总是存在）。
+     * This guards against merging both paths into try/catch, which would throw
+     * `NoClassDefFoundError`，而单测跑在 JVM 上永远发现不了（类在 JVM 里总是存在 )。
      */
     @Test
-    fun `公开入口在调用 NIO 之前按 SDK 版本分流`() {
+    fun `public entry point dispatches by SDK before calling NIO`() {
         val src = sequenceOf(
             File("src/main/kotlin/com/mcp/data/AtomicReplace.kt"),
             File("data/src/main/kotlin/com/mcp/data/AtomicReplace.kt"),
         ).firstOrNull { it.exists() }?.readText()?.replace("\r\n", "\n")
-            ?: throw AssertionError("找不到 AtomicReplace.kt")
+            ?: throw AssertionError("AtomicReplace.kt not found")
         assertTrue(
-            "API 24/25 上 java.nio.file 不存在，必须在调用前按 SDK 返回",
+            "API 24/25 上 java.nio.file does not exist,必须在调用前按 SDK 返回",
             src.contains("Build.VERSION.SDK_INT < Build.VERSION_CODES.O"),
         )
         assertTrue(
-            "NIO 路径必须整段隔离在 @TargetApi 函数里，否则 lint 的 NewApi 会（正确地）报错",
+            "NIO 路径必须整段隔离在 @TargetApi 函数里，否则 lint 的 NewApi 会（正确地 )报错",
             src.contains("@TargetApi(Build.VERSION_CODES.O)"),
         )
     }
