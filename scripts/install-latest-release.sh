@@ -302,10 +302,9 @@ elif command -v su >/dev/null 2>&1 && su -c id 2>/dev/null | grep -q 'uid=0'; th
 fi
 
 open_installer() {
-    # SAI needs a content:// URI with DISPLAY_NAME metadata. Do not use
-    # Termux's provider (which may omit DISPLAY_NAME) or file:// (blocked
-    # across apps). Publish the APK in shared system Downloads, ask the
-    # MediaStore scanner to index it, then launch SAI with its MediaStore URI.
+    # Use Android's built-in ExternalStorageProvider document URI for the
+    # file in /storage/emulated/0/Download. This is a DocumentsProvider URI,
+    # not Termux's provider, a file:// URI, or a MediaStore URI.
     if command -v pm >/dev/null 2>&1 && command -v am >/dev/null 2>&1; then
         SAI_PACKAGE=""
         for candidate in com.aefyr.sai com.mtv.sai; do
@@ -316,55 +315,24 @@ open_installer() {
         done
 
         if [ -n "$SAI_PACKAGE" ]; then
-            # Use Android's real emulated shared-storage path, not
-            # Termux's ~/storage symlink (which can leak /data/data/... into
-            # paths reported to other apps).
             SHARED_DOWNLOADS="/storage/emulated/0/Download"
-            CONTENT_CMD="$(command -v content 2>/dev/null || true)"
-            if [ -z "$CONTENT_CMD" ] && [ -x /system/bin/content ]; then
-                CONTENT_CMD="/system/bin/content"
-            fi
             if [ ! -d "$SHARED_DOWNLOADS" ] || [ ! -w "$SHARED_DOWNLOADS" ]; then
-                printf 'SAI detected, but %s is not writable. Grant Termux storage permission and run termux-setup-storage.\\n' "$SHARED_DOWNLOADS" >&2
+                printf 'SAI detected, but %s is not writable. Grant Termux storage permission and run termux-setup-storage.\n' "$SHARED_DOWNLOADS" >&2
                 return
             fi
-            if [ -z "$CONTENT_CMD" ]; then
-                printf 'SAI detected, but Android MediaStore CLI (/system/bin/content) is unavailable.\\n' >&2
-                return
-            fi
-            if [ -d "$SHARED_DOWNLOADS" ] && [ -w "$SHARED_DOWNLOADS" ] && [ -n "$CONTENT_CMD" ]; then
-                SAI_APK="$SHARED_DOWNLOADS/$ASSET"
-                cp "$APK" "$SAI_APK"
-                APK_FILE_URI="file://$SAI_APK"
-                am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "$APK_FILE_URI" >/dev/null 2>&1 || true
 
-                MEDIA_ROW=""
-                attempts=0
-                while [ "$attempts" -lt 10 ]; do
-                    MEDIA_ROW="$(content query --uri content://media/external/file \
-                        --projection _id:_data \
-                        --where "_data='$SAI_APK'" 2>/dev/null |
-                        sed -nE 's/.*_id=([0-9]+).*/\1/p' | head -n 1)"
-                    [ -n "$MEDIA_ROW" ] && break
-                    attempts=$((attempts + 1))
-                    sleep 1
-                done
-
-                if [ -n "$MEDIA_ROW" ]; then
-                    MEDIA_URI="content://media/external/file/$MEDIA_ROW"
-                    printf 'SAI detected (%s); opening system MediaStore URI: %s\n' "$SAI_PACKAGE" "$MEDIA_URI"
-                    am start -a android.intent.action.VIEW \
-                        -t application/vnd.android.package-archive \
-                        -d "$MEDIA_URI" \
-                        --grant-read-uri-permission \
-                        -p "$SAI_PACKAGE" && return
-                    printf 'Could not open SAI with the MediaStore URI. APK remains in Downloads.\n' >&2
-                    return
-                fi
-                printf 'SAI detected, but Android MediaStore did not index the APK. APK remains in Downloads.\n' >&2
-                return
-            fi
-            printf 'SAI detected, but shared Downloads or the Android content command is unavailable. Run termux-setup-storage and retry.\n' >&2
+            SAI_APK="$SHARED_DOWNLOADS/$ASSET"
+            cp "$APK" "$SAI_APK"
+            # ExternalStorageProvider document ID: primary:Download/<name>.
+            # Percent-encode the colon and slash separators in the document ID.
+            DOCUMENT_URI="content://com.android.externalstorage.documents/document/primary%3ADownload%2F$ASSET"
+            printf 'SAI detected (%s); opening Android storage document URI: %s\n' "$SAI_PACKAGE" "$DOCUMENT_URI"
+            am start -a android.intent.action.VIEW \
+                -t application/vnd.android.package-archive \
+                -d "$DOCUMENT_URI" \
+                --grant-read-uri-permission \
+                -p "$SAI_PACKAGE" && return
+            printf 'Could not open SAI with the Android storage document URI. APK remains in Downloads.\n' >&2
             return
         fi
     fi
