@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/release.yml"
-      - "scripts/setup-release-signing-key.sh"
       - "gradle.properties"
       - "app/build.gradle.kts"
   workflow_dispatch:
@@ -52,30 +51,20 @@ jobs:
         run: |
           sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;26.1.10909125"
 
-      - name: Restore persistent release signing key
-        env:
-          ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
-          ANDROID_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
-          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+      - name: Generate an ephemeral release signing key
         run: |
           set -euo pipefail
-          if [ -z "$ANDROID_RELEASE_KEYSTORE_BASE64" ] || \
-             [ -z "$ANDROID_RELEASE_KEYSTORE_PASSWORD" ] || \
-             [ -z "$ANDROID_RELEASE_KEY_PASSWORD" ]; then
-            echo "::error::Persistent signing key is not provisioned. Run: bash scripts/setup-release-signing-key.sh"
-            exit 1
-          fi
-          printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > app/ci-debug.keystore
+          STORE_PASS="$(openssl rand -hex 32)"
+          KEY_PASS="$(openssl rand -hex 32)"
+          keytool -genkeypair -noprompt \
+            -keystore app/ci-debug.keystore -storetype JKS \
+            -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Agent Toolbox Android Build ${GITHUB_RUN_ID},O=mgood7124,C=AU"
           chmod 600 app/ci-debug.keystore
-          keytool -list -keystore app/ci-debug.keystore \
-            -storepass "$ANDROID_RELEASE_KEYSTORE_PASSWORD" \
-            -alias androiddebugkey >/dev/null
-          echo "Persistent signing keystore restored and validated."
-
+          echo "RELEASE_KEYSTORE_PASSWORD=$STORE_PASS" >> "$GITHUB_ENV"
+          echo "RELEASE_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
       - name: Build debug and signed release APKs
-        env:
-          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
         run: |
           gradle :app:assembleDebug :app:assembleRelease --no-daemon --stacktrace
 
@@ -112,4 +101,4 @@ jobs:
             release-output/agent-toolbox-android-n-release.apk \
             release-output/SHA256SUMS.txt \
             --title "Android N compatible signed release #${GITHUB_RUN_NUMBER}" \
-            --notes "Release APK built from commit ${GITHUB_SHA}. Minimum Android version: API 24 (Android 7.0 Nougat). Both APKs are signed with the repository-persistent private release key. The private key is stored only in GitHub Actions secrets and is not published."
+            --notes "Release APK built from commit ${GITHUB_SHA}. Minimum Android version: API 24 (Android 7.0 Nougat). Both APKs are signed with a randomly generated, per-run signing key. Signing identity is not persistent; installing a later release may require uninstalling the previous version and will remove its local data."
