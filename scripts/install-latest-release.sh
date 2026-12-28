@@ -320,7 +320,19 @@ open_installer() {
             # Termux's ~/storage symlink (which can leak /data/data/... into
             # paths reported to other apps).
             SHARED_DOWNLOADS="/storage/emulated/0/Download"
-            if [ -d "$SHARED_DOWNLOADS" ] && [ -w "$SHARED_DOWNLOADS" ] && command -v content >/dev/null 2>&1; then
+            CONTENT_CMD="$(command -v content 2>/dev/null || true)"
+            if [ -z "$CONTENT_CMD" ] && [ -x /system/bin/content ]; then
+                CONTENT_CMD="/system/bin/content"
+            fi
+            if [ ! -d "$SHARED_DOWNLOADS" ] || [ ! -w "$SHARED_DOWNLOADS" ]; then
+                printf 'SAI detected, but %s is not writable. Grant Termux storage permission and run termux-setup-storage.\\n' "$SHARED_DOWNLOADS" >&2
+                return
+            fi
+            if [ -z "$CONTENT_CMD" ]; then
+                printf 'SAI detected, but Android MediaStore CLI (/system/bin/content) is unavailable.\\n' >&2
+                return
+            fi
+            if [ -d "$SHARED_DOWNLOADS" ] && [ -w "$SHARED_DOWNLOADS" ] && [ -n "$CONTENT_CMD" ]; then
                 SAI_APK="$SHARED_DOWNLOADS/$ASSET"
                 cp "$APK" "$SAI_APK"
                 APK_FILE_URI="file://$SAI_APK"
