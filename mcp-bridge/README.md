@@ -1,184 +1,156 @@
-# mcp-bridge — MCP 双向服务
+# mcp-bridge — Bidirectional MCP Service
 
-把 mcp 的工具能力接入 **MCP（Model Context Protocol）**，双向打通：
+This module exposes the tools provided by mcp through the **Model Context Protocol (MCP)** in both directions:
 
-- **Server 方向（发射）**：把本机 Toolbox 里的工具通过标准 MCP 协议暴露给外部客户端
-  （Claude Desktop / Cursor / 自研 client）。
-- **Client 方向（接收）**：连接远程 MCP 服务器，把对方的工具包装成本地 `ToolDef`
-  注册进 Toolbox，与本地工具一同供 LLM 调用。
+- **Server direction (publishing):** Exposes tools from the local Toolbox through the standard MCP protocol to external clients (Claude Desktop, Cursor, or custom clients).
+- **Client direction (consuming):** Connects to remote MCP servers, wraps their tools as local `ToolDef` instances, and registers them in the Toolbox so the LLM can use them alongside local tools.
 
----
-
-## 1. 模块定位
+## 1. Module overview
 
 ```
-mcp-bridge/                      纯 Kotlin/JVM，不依赖 Android SDK，可独立 ./gradlew test
+mcp-bridge/                      Pure Kotlin/JVM; no Android SDK dependency; independently testable
   src/main/kotlin/com/mcp/mcpbridge/
-    jsonrpc/JsonRpc.kt           JSON-RPC 2.0 信封（request / response / error）
-    McpProtocol.kt               协议常量与版本列表
-    McpServer.kt                 协议核心：把 Toolbox 暴露成 MCP 服务
-    McpEndpoint.kt               文本级端点：JSON 文本 <-> McpServer
-   McpClient.kt                 MCP 客户端：拉取远程工具、包装为 ToolDef
-    McpHttpSender.kt             HttpURLConnection 发送器（零依赖）
-    JsonSchemaToParams.kt        JSON Schema -> 本地 ParamSpec
+    jsonrpc/JsonRpc.kt           JSON-RPC 2.0 envelope (request / response / error)
+    McpProtocol.kt               Protocol constants and version list
+    McpServer.kt                 Protocol core: exposes Toolbox as an MCP service
+    McpEndpoint.kt               Text endpoint: JSON text <-> McpServer
+    McpClient.kt                 MCP client: fetches remote tools and wraps them as ToolDef
+    McpHttpSender.kt             HttpURLConnection sender (zero dependencies)
+    JsonSchemaToParams.kt        Converts JSON Schema to local ParamSpec
 ```
 
-app 侧集成：
+Integration on the app side:
 
 ```
 app/src/main/java/com/mcp/
-  McpServerEndpoint.kt   Server 入口（复用 ToolRuntimeHolder 的 Toolbox）
-  McpPrefs.kt            Server 开关 / Bearer token
-  McpRemotePrefs.kt      远程服务器列表持久化
-  McpRemoteRegistry.kt   远程连接管理 + 工具注册（双重过滤）
+  McpServerEndpoint.kt   Server entry point (reuses the Toolbox from ToolRuntimeHolder)
+  McpPrefs.kt            Server toggle / Bearer token
+  McpRemotePrefs.kt      Persistent remote-server list
+  McpRemoteRegistry.kt   Remote connection management + tool registration (double filtering)
   McpTools.kt            mcp_list_servers / mcp_add_server / mcp_remove_server / mcp_refresh
-  WebApiServer.kt        挂载 /mcp 路由
+  WebApiServer.kt        Mounts the /mcp route
 ```
 
----
+## 2. Server direction: publish local tools
 
-## 2. Server 方向：把本地工具发射出去
+### Endpoint
 
-### 端点
+`POST http://<ip>:<port>/mcp`; the request body is JSON-RPC 2.0 text.
 
-`POST http://<ip>:<port>/mcp`，请求体是一段 JSON-RPC 2.0 文本。
+Supported methods:
 
-支持的方法：
-
-| 方法 | 说明 |
+| Method | Description |
 |---|---|
-| `initialize` | 能力协商，返回 protocolVersion / capabilities / serverInfo |
-| `server/discover` | 新版规范的可选发现端点，不握手也能拿到能力 |
-| `tools/list` | 列出工具（复用 `ToolCompiler.toMcp`，产出 `{name, description, inputSchema}`） |
-| `tools/call` | 调用工具（复用 `Toolbox.dispatchOrThrow`） |
-| `ping` | 健康检查 |
-| `notifications/*` | 通知，返回 202 无响应体 |
+| `initialize` | Capability negotiation; returns protocolVersion, capabilities, and serverInfo |
+| `server/discover` | Optional discovery endpoint in newer specifications; returns capabilities without a handshake |
+| `tools/list` | Lists tools using `ToolCompiler.toMcp`, producing `{name, description, inputSchema}` |
+| `tools/call` | Calls a tool using `Toolbox.dispatchOrThrow` |
+| `ping` | Health check |
+| `notifications/*` | Notifications; returns 202 with no response body |
 
-### 关键设计
+### Key design decisions
 
-- **零协议改动**：`McpServer` 只依赖 `Toolbox`，工具清单与执行全复用既有实现。
-  因此 LLM 看到的工具集与 MCP 暴露的工具集**永远一致**（同一份 Toolbox）。
-- **错误语义分层**：
-  - 协议级错误（未知方法 / 参数缺失）→ JSON-RPC `error` 对象；
-  - 工具级失败（handler 抛异常）→ `result.isError = true` + `content[]`，
-    让客户端模型看到失败原因并可自行修正，而不是打断整条连接。
-- **通知不响应**：无 `id` 的消息返回 202 Accepted，符合 JSON-RPC 2.0。
+- **No protocol-specific tool implementation:** `McpServer` depends only on `Toolbox`. Tool listing and execution reuse existing implementations. The tool set seen by the LLM and the tool set exposed through MCP therefore always match because they come from the same Toolbox.
+- **Layered error semantics:**
+  - Protocol errors (unknown method / missing parameters) return a JSON-RPC `error` object.
+  - Tool failures (handler throws) return `result.isError = true` and `content[]`, allowing the client model to see the failure and correct its call without terminating the connection.
+- **No response to notifications:** Messages without an `id` return HTTP 202 Accepted, as required by JSON-RPC 2.0.
 
-### 访问控制
+### Access control
 
-`mcpRoute` 里三层 gate：
+The `mcpRoute` has three gates:
 
-1. **总开关** `McpPrefs.isEnabled`（默认开；关闭后 /mcp 返回 404）；
-2. **Origin 校验**（防 DNS 重绑定）：非浏览器客户端通常不带 Origin → 放行；
-   浏览器带 Origin 时要求与 Host 同源或为本机，否则 403；
-3. **Bearer token**（可配）：`McpPrefs.token` 非空时校验 `Authorization: Bearer <token>`。
+1. **Master switch:** `McpPrefs.isEnabled` (enabled by default; when disabled, /mcp returns 404).
+2. **Origin validation (DNS-rebinding protection):** Non-browser clients generally omit Origin and are allowed. Browser requests with Origin must match the Host origin or be local; otherwise the route returns 403.
+3. **Bearer token (optional):** When `McpPrefs.token` is non-empty, the request must include `Authorization: Bearer <token>`.
 
-> 传输绑定沿用 `WebApiServer` 的端口。如需限制只本机可访问，建议把服务绑定到
-> `127.0.0.1`（规范建议），或配置 token 后仅在可信内网使用。
+The transport uses the port configured by `WebApiServer`. To restrict access to the local device, bind the service to `127.0.0.1` (recommended by the specification), or configure a token and use it only on a trusted LAN.
 
-### 手动验证
+### Manual verification
 
 ```bash
-# 能力协商
+# Capability negotiation
 curl -s -X POST http://127.0.0.1:8080/mcp \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize"}'
 
-# 列出工具
+# List tools
 curl -s -X POST http://127.0.0.1:8080/mcp \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 
-# 调用工具
+# Call a tool
 curl -s -X POST http://127.0.0.1:8080/mcp \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"calculator","arguments":{"expression":"(2+3)*4"}}}'
 
-# 带 token（若配置了）
+# Include a token, if configured
 curl -s -X POST http://127.0.0.1:8080/mcp \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":4,"method":"tools/list"}'
 ```
 
----
+## 3. Client direction: consume remote services
 
-## 3. Client 方向：接收远程服务
-
-### 流程
+### Flow
 
 ```
-McpClient.initialize()   -> 握手
-McpClient.listTools()    -> 拉取远程工具（自动翻页 nextCursor）
-McpClient.wrapAsToolDefs -> 每个远程工具包成本地 ToolDef
-                          命名：remote_<serverId>_<toolName>
-McpRemoteRegistry        -> 按过滤注册进 Toolbox
+McpClient.initialize()    -> handshake
+McpClient.listTools()     -> fetch remote tools (automatically follows nextCursor)
+McpClient.wrapAsToolDefs  -> wrap each remote tool as a local ToolDef
+                           name: remote_<serverId>_<toolName>
+McpRemoteRegistry         -> register tools in Toolbox after filtering
 ```
 
-### 可见性双重过滤
+### Double filtering for visibility
 
-远程工具与本地工具一样，必须同时通过：
+Remote tools, like local tools, must pass both filters:
 
-1. **`ToolPrefs` 全局开关**——用户可在「工具」页面逐项开关；
-2. **预设白名单**——极简 / PTC 模式下，不在白名单的远程工具默认不可见。
+1. **Global `ToolPrefs` switch:** Users can enable or disable each tool on the Tools page.
+2. **Preset allowlist:** In minimal / PTC modes, remote tools not on the allowlist are hidden by default.
 
-预设切换时 `PresetRuntime.applyToolFilter` 会清空 toolbox 重扫，
-随后调用 `remoteRegistry.reregisterFromCache()` 从缓存**纯内存**补回远程工具，
-不触发网络请求。
+When the preset changes, `PresetRuntime.applyToolFilter` clears and rescans the Toolbox. It then calls `remoteRegistry.reregisterFromCache()` to restore remote tools from the in-memory cache without making network requests.
 
-### Agent 可用的管理工具
+### Management tools available to the agent
 
-| 工具 | 说明 |
+| Tool | Description |
 |---|---|
-| `mcp_list_servers` | 列出已配置的远程服务器 |
-| `mcp_add_server` | 添加服务器并立即拉取工具 |
-| `mcp_remove_server` | 移除服务器并注销其工具 |
-| `mcp_refresh` | 重新拉取（不传 id 则刷新全部） |
+| `mcp_list_servers` | List configured remote servers |
+| `mcp_add_server` | Add a server and fetch its tools immediately |
+| `mcp_remove_server` | Remove a server and unregister its tools |
+| `mcp_refresh` | Fetch tools again (refresh all servers if no ID is provided) |
 
----
-
-## 4. 测试
+## 4. Tests
 
 ```bash
 ./gradlew :mcp-bridge:test
 ```
 
-覆盖：
+Coverage:
 
-- `McpServerTest`：版本协商、tools/list 形状、tools/call 成功/失败、
-  ping、未知方法、通知语义、`McpEndpoint` JSON 文本往返、`explicitNulls` 行为；
-- `McpClientTest`：握手、工具拉取、调用、错误包装、ToolDef 包装与 schema 转换；
-- `McpHttpRoundTripTest`：**HTTP 端到端**——JDK 内建 HttpServer 承载 /mcp，
-  真实 HTTP 往返跑通 `McpServer -> McpEndpoint -> HTTP -> McpHttpSender -> McpClient -> ToolDef`
-  全链路，含 Bearer token 拒绝路径。
+- `McpServerTest`: version negotiation, tools/list shape, successful and failed tools/call, ping, unknown methods, notification semantics, `McpEndpoint` JSON text round trips, and `explicitNulls` behavior.
+- `McpClientTest`: handshake, tool fetching, calls, error wrapping, ToolDef wrapping, and schema conversion.
+- `McpHttpRoundTripTest`: **end-to-end HTTP**. The JDK built-in HttpServer hosts /mcp and exercises the complete `McpServer -> McpEndpoint -> HTTP -> McpHttpSender -> McpClient -> ToolDef` path, including Bearer-token rejection.
 
----
+## 5. Possible extensions
 
-## 5. 后续扩展路径
+Only the **Tools primitive** is currently implemented. MCP provides additional primitives and extensions that can be added as needed:
 
-当前只实现 **Tools 原语**。MCP 还有若干原语与扩展，按需推进：
-
-| 能力 | 落点 | 说明 |
+| Capability | Implementation point | Description |
 |---|---|---|
-| `Resources` | `McpServer.handle` 加 `resources/list` / `resources/read` | 把文件、会话、日志暴露为只读上下文 |
-| `Prompts` | 加 `prompts/list` / `prompts/get` | 把预设 / 技能文档暴露为模板 |
-| `Elicitation` | 需反向通道 | 服务器主动向用户索取补充信息，可接现有 `ask_user` |
-| `Tasks` 扩展 | 接 `async_task_*` | 长任务异步化，避免阻塞 tools/call |
-| `listChanged` 通知 | SSE 推送 | 工具集变化时主动通知已连接客户端 |
-| stdio 传输 | 新增传输实现 | 被外部进程拉起（Termux / 桌面）时使用；当前只有 HTTP 传输 |
-| OAuth 2.1 | 替换 Bearer | 规范对远程 MCP 认证的要求；内网场景可暂缓 |
+| `Resources` | Add `resources/list` and `resources/read` to `McpServer.handle` | Expose files, sessions, and logs as read-only context |
+| `Prompts` | Add `prompts/list` and `prompts/get` | Expose presets and skill documentation as templates |
+| `Elicitation` | Requires a reverse channel | Let the server request additional user information; could connect to the existing `ask_user` tool |
+| `Tasks` extension | Integrate `async_task_*` | Make long-running tasks asynchronous to avoid blocking tools/call |
+| `listChanged` notification | SSE push | Notify connected clients when the tool set changes |
+| stdio transport | Add a transport implementation | Use when launched by an external process (Termux / desktop); currently only HTTP is supported |
+| OAuth 2.1 | Replace Bearer authentication | Required by the specification for remote MCP authentication; can be deferred for LAN-only use |
 
-传输层目前只有 HTTP 一种实现（`McpHttpSender`）。此前文档描述的 `McpTransport` 接口与内存通道
-零调用方、零实现方，已作为死代码删除；真要加 stdio 时再按实际需要设计接口。
+HTTP is currently the only transport implementation (`McpHttpSender`). The previously documented `McpTransport` interface and in-memory channel had no callers or implementations and were removed as dead code. Design an interface for stdio only when that transport is actually needed.
 
----
+## 6. Design alignment
 
-## 6. 设计对齐
-
-- **协议无状态化**：对齐新版 MCP 规范（取消强制握手、移除会话 ID），
-  每条请求自包含，无需维护连接状态机；同时保留 `initialize` 兼容旧客户端。
-- **接缝模式**：传输层照搬 `CapabilitySeam` 的「接口 + Provider」写法，
-  与项目既有的 fs / shell / subprocess 接缝风格一致。
-- **单一事实来源**：Server 端直接复用 `ToolRuntimeHolder` 的 Toolbox，
-  Client 端注册进同一个 Toolbox，因此 LLM 视角、MCP 暴露视角、
-  用户开关视角三者天然一致，不会出现「开关关了但 MCP 还能调」这类割裂。
+- **Stateless protocol:** Aligns with newer MCP specifications by removing mandatory handshakes and session IDs. Each request is self-contained; `initialize` remains available for older clients.
+- **Seam pattern:** The transport layer follows the `CapabilitySeam` interface-plus-provider pattern used elsewhere in the project, consistent with the filesystem, shell, and subprocess seams.
+- **Single source of truth:** The server reuses the Toolbox from `ToolRuntimeHolder`; the client registers remote tools in that same Toolbox. The LLM view, MCP-exposed view, and user-toggle view therefore remain consistent. A tool disabled by the user cannot remain callable through MCP.
