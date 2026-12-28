@@ -21,7 +21,7 @@ Use `--yes` to skip the script’s mismatch/uninstall confirmation prompt. Andro
 
 Requirements: `curl` and `python3`. When an app is already installed, the script prefers `apksigner`; if unavailable, it falls back to v1/JAR certificate inspection with `keytool` or `openssl`. If no method can establish both signing identities, it assumes a mismatch. On unrooted Termux, `termux-open` is used to open the installer.
 
-**Signing-key behavior:** each GitHub Actions release run generates a fresh random signing key. The key is not stored in repository secrets or published. Consequently, later releases normally have a different signing identity and require uninstalling the previous app before installation; app data will be lost. This is intentional because preserving signing identity is not a requirement.
+**Signing-key behavior:** the workflow retrieves `agent-toolbox-release.keystore` from the latest GitHub Release and validates that the `androiddebugkey` private-key entry is accessible. It reuses that key when valid. It generates a new random key only if the asset is absent, cannot be downloaded, or fails validation. The keystore is attached to each release so the next run can carry the same signing identity forward. This intentionally makes the signing key publicly accessible; it is not intended to provide publisher-identity protection. If a replacement key is needed, existing installations signed by the previous key will require uninstall/reinstall and lose local app data.
 
 ## setup-aapt2-arm.sh — Enable native AAPT2 on AArch64 hosts
 
