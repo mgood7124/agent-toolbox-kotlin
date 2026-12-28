@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/release.yml"
+      - "gradle.properties"
+      - "app/build.gradle.kts"
   workflow_dispatch:
 
 permissions:
@@ -58,18 +60,23 @@ jobs:
             -dname "CN=Agent Toolbox Temporary Release,O=Local Build,C=AU"
           chmod 600 app/ci-debug.keystore
 
-      - name: Build signed release APK
+      - name: Build debug and signed release APKs
         run: |
-          gradle :app:assembleRelease --no-daemon --stacktrace
+          gradle :app:assembleDebug :app:assembleRelease --no-daemon --stacktrace
 
-      - name: Verify APK signature and Android compatibility
+      - name: Verify both APKs and Android compatibility
         run: |
-          APK="app/build/outputs/apk/release/app-release.apk"
-          test -s "$APK"
-          apksigner verify --verbose "$APK"
-          aapt dump badging "$APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
+          DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
+          RELEASE_APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$DEBUG_APK"
+          test -s "$RELEASE_APK"
+          apksigner verify --verbose "$DEBUG_APK"
+          apksigner verify --verbose "$RELEASE_APK"
+          aapt dump badging "$DEBUG_APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
+          aapt dump badging "$RELEASE_APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)"
           mkdir -p release-output
-          cp "$APK" release-output/agent-toolbox-android-n-release.apk
+          cp "$DEBUG_APK" release-output/agent-toolbox-android-n-debug.apk
+          cp "$RELEASE_APK" release-output/agent-toolbox-android-n-release.apk
           sha256sum release-output/*.apk | tee release-output/SHA256SUMS.txt
 
       - name: Upload APK artifact
@@ -86,7 +93,8 @@ jobs:
         run: |
           TAG="android-n-release-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" \
+            release-output/agent-toolbox-android-n-debug.apk \
             release-output/agent-toolbox-android-n-release.apk \
             release-output/SHA256SUMS.txt \
             --title "Android N compatible signed release #${GITHUB_RUN_NUMBER}" \
-            --notes "Release APK built from commit ${GITHUB_SHA}. Minimum Android version: API 24 (Android 7.0 Nougat). The APK is signed with a randomly generated one-time key. The private signing key is intentionally not published; future builds will have a different signing identity."
+            --notes "Release APK built from commit ${GITHUB_SHA}. Minimum Android version: API 24 (Android 7.0 Nougat). Both APKs are signed with the same randomly generated one-time key. The private signing key is intentionally not published; future builds will have a different signing identity."
