@@ -29,15 +29,16 @@ android {
         versionName = "1.0.17"
     }
 
-    // 统一 CI 构建签名：使用提交进仓库的固定 keystore，避免每次 CI runner 自动生成
-    // 新 debug key 导致签名变化、用户无法覆盖安装。
-    // 注意：该 keystore 仅用于预发布/debug 分发，发布正式版请改用私密 release 密钥。
+    // CI restores this private keystore from GitHub Actions secrets. The local
+    // default keeps ordinary developer builds usable when no CI secrets exist.
+    val ciStorePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD") ?: "android"
+    val ciKeyPassword = System.getenv("RELEASE_KEY_PASSWORD") ?: "android"
     signingConfigs {
         getByName("debug") {
             storeFile = file("ci-debug.keystore")
-            storePassword = "android"
+            storePassword = ciStorePassword
             keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            keyPassword = ciKeyPassword
         }
     }
 
