@@ -23,6 +23,21 @@ Requirements: `curl` and `python3`. When an app is already installed, the script
 
 **Signing-key behavior:** the workflow retrieves `agent-toolbox-release.keystore` from the latest GitHub Release and validates that the `androiddebugkey` private-key entry is accessible. It reuses that key when valid. It generates a new random key only if the asset is absent, cannot be downloaded, or fails validation. The keystore is attached to each release so the next run can carry the same signing identity forward. This intentionally makes the signing key publicly accessible; it is not intended to provide publisher-identity protection. If a replacement key is needed, existing installations signed by the previous key will require uninstall/reinstall and lose local app data.
 
+## watch-latest-release-run.sh — Find and monitor the newest release workflow run
+
+From the repository checkout:
+
+```bash
+bash scripts/watch-latest-release-run.sh
+bash scripts/watch-latest-release-run.sh --interval 5
+bash scripts/watch-latest-release-run.sh --once
+bash scripts/watch-latest-release-run.sh --repo mgood7124/agent-toolbox-kotlin
+```
+
+The script uses `gh run list --workflow release.yml` to discover the newest run, prints its URL and status, and polls until it completes. If a newer release run starts while monitoring, it automatically switches to that run. It exits 0 for a successful run and 1 for a failed, cancelled, or otherwise unsuccessful run. `--once` prints the current newest run without waiting.
+
+Requirements: authenticated GitHub CLI (`gh`) with access to the repository, plus `jq`. The repository is inferred from the current checkout unless `--repo OWNER/REPO` is supplied.
+
 ## setup-aapt2-arm.sh — Enable native AAPT2 on AArch64 hosts
 
 Google Maven provides AAPT2 only as an x86_64 Linux binary. On AArch64 hosts (such as Android devices running PRoot Debian or a mixed Termux environment), resource compilation can fail with an error like:
