@@ -302,9 +302,10 @@ elif command -v su >/dev/null 2>&1 && su -c id 2>/dev/null | grep -q 'uid=0'; th
 fi
 
 open_installer() {
-    # SAI's legacy ContentUriFileDescriptor expects a non-null DISPLAY_NAME.
-    # Termux's content provider may omit that column, so give SAI a regular
-    # shared-storage file URI instead of the Termux content:// URI.
+    # Do not pass a file:// URI to SAI: Android 7+ restricts cross-app
+    # file access, producing EACCES. SAI's legacy content-URI parser also
+    # rejects Termux's provider when DISPLAY_NAME is absent. Launch SAI
+    # normally and let its document picker obtain a SAF URI from Downloads.
     if command -v pm >/dev/null 2>&1 && command -v am >/dev/null 2>&1; then
         SAI_PACKAGE=""
         for candidate in com.aefyr.sai com.mtv.sai; do
@@ -317,13 +318,9 @@ open_installer() {
         if [ -n "$SAI_PACKAGE" ]; then
             SHARED_DOWNLOADS="${HOME}/storage/downloads"
             if [ -d "$SHARED_DOWNLOADS" ] && [ -w "$SHARED_DOWNLOADS" ]; then
-                SAI_APK="$SHARED_DOWNLOADS/$ASSET"
-                cp "$APK" "$SAI_APK"
-                printf 'SAI detected (%s); opening shared-storage APK.\n' "$SAI_PACKAGE"
-                am start -a android.intent.action.VIEW \
-                    -t application/vnd.android.package-archive \
-                    -d "file://$SAI_APK" \
-                    -p "$SAI_PACKAGE"
+                cp "$APK" "$SHARED_DOWNLOADS/$ASSET"
+                printf 'SAI detected (%s). Select %s from Downloads in SAI.\n' "$SAI_PACKAGE" "$ASSET"
+                am start -a android.intent.action.MAIN -p "$SAI_PACKAGE"
                 return
             fi
             printf 'SAI detected (%s), but shared Downloads is unavailable. Run termux-setup-storage and retry.\n' "$SAI_PACKAGE" >&2
