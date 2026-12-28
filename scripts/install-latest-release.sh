@@ -302,10 +302,10 @@ elif command -v su >/dev/null 2>&1 && su -c id 2>/dev/null | grep -q 'uid=0'; th
 fi
 
 open_installer() {
-    # Do not pass a file:// URI to SAI: Android 7+ restricts cross-app
-    # file access, producing EACCES. SAI's legacy content-URI parser also
-    # rejects Termux's provider when DISPLAY_NAME is absent. Launch SAI
-    # normally and let its document picker obtain a SAF URI from Downloads.
+    # SAI needs a content:// URI with DISPLAY_NAME metadata. Do not use
+    # Termux's provider (which may omit DISPLAY_NAME) or file:// (blocked
+    # across apps). Publish the APK in shared system Downloads, ask the
+    # MediaStore scanner to index it, then launch SAI with its MediaStore URI.
     if command -v pm >/dev/null 2>&1 && command -v am >/dev/null 2>&1; then
         SAI_PACKAGE=""
         for candidate in com.aefyr.sai com.mtv.sai; do
@@ -317,21 +317,40 @@ open_installer() {
 
         if [ -n "$SAI_PACKAGE" ]; then
             SHARED_DOWNLOADS="${HOME}/storage/downloads"
-            if [ -d "$SHARED_DOWNLOADS" ] && [ -w "$SHARED_DOWNLOADS" ]; then
-                cp "$APK" "$SHARED_DOWNLOADS/$ASSET"
-                printf 'SAI detected (%s). Opening its launcher; select %s from Downloads.\n' "$SAI_PACKAGE" "$ASSET"
-                if command -v monkey >/dev/null 2>&1; then
-                    monkey -p "$SAI_PACKAGE" 1 >/dev/null 2>&1 && return
-                fi
-                # Fallback for devices where the launcher utility is unavailable.
-                if am start -a android.intent.action.MAIN \
-                    -c android.intent.category.LAUNCHER -p "$SAI_PACKAGE"; then
+            if [ -d "$SHARED_DOWNLOADS" ] && [ -w "$SHARED_DOWNLOADS" ] && command -v content >/dev/null 2>&1; then
+                SAI_APK="$SHARED_DOWNLOADS/$ASSET"
+                cp "$APK" "$SAI_APK"
+                APK_FILE_URI="file://$SAI_APK"
+                am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "$APK_FILE_URI" >/dev/null 2>&1 || true
+
+                MEDIA_ROW=""
+                attempts=0
+                while [ "$attempts" -lt 10 ]; do
+                    MEDIA_ROW="$(content query --uri content://media/external/file \
+                        --projection _id:_data \
+                        --where "_data='$SAI_APK'" 2>/dev/null |
+                        sed -nE 's/.*_id=([0-9]+).*/\1/p' | head -n 1)"
+                    [ -n "$MEDIA_ROW" ] && break
+                    attempts=$((attempts + 1))
+                    sleep 1
+                done
+
+                if [ -n "$MEDIA_ROW" ]; then
+                    MEDIA_URI="content://media/external/file/$MEDIA_ROW"
+                    printf 'SAI detected (%s); opening system MediaStore URI: %s\n' "$SAI_PACKAGE" "$MEDIA_URI"
+                    am start -a android.intent.action.VIEW \
+                        -t application/vnd.android.package-archive \
+                        -d "$MEDIA_URI" \
+                        --grant-read-uri-permission \
+                        -p "$SAI_PACKAGE" && return
+                    printf 'Could not open SAI with the MediaStore URI. APK remains in Downloads.\n' >&2
                     return
                 fi
-                printf 'Could not launch SAI automatically; open it from the app drawer. APK is in Downloads.\n' >&2
+                printf 'SAI detected, but Android MediaStore did not index the APK. APK remains in Downloads.\n' >&2
                 return
             fi
-            printf 'SAI detected (%s), but shared Downloads is unavailable. Run termux-setup-storage and retry.\n' "$SAI_PACKAGE" >&2
+            printf 'SAI detected, but shared Downloads or the Android content command is unavailable. Run termux-setup-storage and retry.\n' >&2
+            return
         fi
     fi
 
