@@ -160,10 +160,10 @@ if digest.startswith("sha256:"):
 else:
     digest = ""
 with open(sys.argv[3], "w", encoding="utf-8") as out:
-    out.write(release.get("tag_name", "unknown") + "\\n")
-    out.write(apk["browser_download_url"] + "\\n")
-    out.write((assets.get("SHA256SUMS.txt", {}).get("browser_download_url") or "") + "\\n")
-    out.write(digest + "\\n")
+    out.write(release.get("tag_name", "unknown") + "\n")
+    out.write(apk["browser_download_url"] + "\n")
+    out.write((assets.get("SHA256SUMS.txt", {}).get("browser_download_url") or "") + "\n")
+    out.write(digest + "\n")
 PY
 RELEASE_TAG="$(sed -n '1p' "$TMP_DIR/metadata")"
 APK_URL="$(sed -n '2p' "$TMP_DIR/metadata")"
@@ -194,7 +194,7 @@ PY
 fi
 
 if [ -n "$EXPECTED_SHA256" ]; then
-    printf 'Expected SHA-256: %s\\n' "$EXPECTED_SHA256"
+    printf 'Expected SHA-256: %s\n' "$EXPECTED_SHA256"
     if [ -f "$APK" ]; then
         CACHED_SHA256="$(python3 - "$APK" <<'PY'
 import hashlib, pathlib, sys
@@ -206,19 +206,19 @@ print(h.hexdigest())
 PY
 )"
         if [ "$CACHED_SHA256" = "$EXPECTED_SHA256" ]; then
-            printf 'Cached APK already matches release checksum; skipping download.\\n'
+            printf 'Cached APK already matches release checksum; skipping download.\n'
             cp "$APK" "$TMP_DIR/$ASSET"
         else
-            printf 'Cached APK checksum differs; downloading updated release APK.\\n'
+            printf 'Cached APK checksum differs; downloading updated release APK.\n'
             rm -f "$APK"
         fi
     fi
 else
-    printf 'Warning: no usable SHA-256 entry found for %s; cannot compare cached APK.\\n' "$ASSET" >&2
+    printf 'Warning: no usable SHA-256 entry found for %s; cannot compare cached APK.\n' "$ASSET" >&2
 fi
 
 if [ ! -f "$TMP_DIR/$ASSET" ]; then
-    printf 'Downloading %s (%s)...\\n' "$ASSET" "$RELEASE_TAG"
+    printf 'Downloading %s (%s)...\n' "$ASSET" "$RELEASE_TAG"
     curl -fL --retry 3 "$APK_URL" -o "$TMP_DIR/$ASSET"
 fi
 
@@ -233,9 +233,9 @@ print(h.hexdigest())
 PY
 )"
     [ "$ACTUAL_SHA256" = "$EXPECTED_SHA256" ] || die "SHA-256 mismatch: APK failed integrity verification"
-    printf 'SHA-256 checksum verified.\\n'
+    printf 'SHA-256 checksum verified.\n'
 else
-    printf 'Warning: release did not publish a usable SHA-256 checksum; integrity verification was skipped.\\n' >&2
+    printf 'Warning: release did not publish a usable SHA-256 checksum; integrity verification was skipped.\n' >&2
 fi
 
 # Keep the APK outside the temporary workspace: Android's installer may
