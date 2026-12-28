@@ -194,15 +194,6 @@ mkdir -p "$DOWNLOAD_DIR"
 APK="$DOWNLOAD_DIR/$ASSET"
 cp "$TMP_DIR/$ASSET" "$APK"
 
-NEW_CERT="$(signer_digests "$APK" release || true)"
-if [ -n "$NEW_CERT" ]; then
-    printf 'Release signer digest(s): %s\n' "$NEW_CERT"
-else
-    NEW_CERT="UNKNOWN"
-    printf 'Warning: unable to determine release signer; assuming a signing mismatch.\n' >&2
-fi
-
-
 installed_apk_path() {
     pm path "$PACKAGE" 2>/dev/null | sed -n 's/^package://p' | head -n 1
 }
@@ -230,10 +221,10 @@ open_installer() {
 if [ -n "$INSTALLED_APK" ]; then
     NEW_CERT="$(signer_digests "$APK" release || true)"
     if [ -n "$NEW_CERT" ]; then
-        printf 'Release signer digest(s): %s\\n' "$NEW_CERT"
+        printf 'Release signer digest(s): %s\n' "$NEW_CERT"
     else
         NEW_CERT="UNKNOWN"
-        printf 'Warning: unable to determine release signer; assuming a signing mismatch.\\n' >&2
+        printf 'Warning: unable to determine release signer; assuming a signing mismatch.\n' >&2
     fi
     if [ -r "$INSTALLED_APK" ]; then
         OLD_CERT="$(signer_digests "$INSTALLED_APK" installed || true)"
@@ -241,10 +232,10 @@ if [ -n "$INSTALLED_APK" ]; then
         OLD_CERT=""
     fi
     if [ -n "$OLD_CERT" ]; then
-        printf 'Installed signer digest(s): %s\\n' "$OLD_CERT"
+        printf 'Installed signer digest(s): %s\n' "$OLD_CERT"
     else
         OLD_CERT="UNKNOWN"
-        printf 'Warning: unable to determine installed signer; assuming a signing mismatch.\\n' >&2
+        printf 'Warning: unable to determine installed signer; assuming a signing mismatch.\n' >&2
     fi
 
     if [ "$OLD_CERT" != "UNKNOWN" ] && [ "$NEW_CERT" != "UNKNOWN" ] && [ "$OLD_CERT" = "$NEW_CERT" ]; then
@@ -294,7 +285,7 @@ if [ -n "$INSTALLED_APK" ]; then
         done
     fi
 else
-    printf 'No existing %s installation found.\n' "$PACKAGE"
+    printf 'No existing %s installation found; skipping all signing-certificate checks.\n' "$PACKAGE"
 fi
 
 if [ "$ROOT_MODE" -eq 1 ]; then
