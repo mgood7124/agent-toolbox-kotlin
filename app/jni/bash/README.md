@@ -1,32 +1,34 @@
 # Bash for Android - arm64
 
-本目录包含编译好的 Bash ARM64 Android 静态二进制。
+This directory contains a prebuilt, statically linked ARM64 Android Bash binary.
 
-## 文件
+## Files
 
-- `bash` - Bash 5.2.37, 静态链接 ARM64, 1.7 MB (stripped)
+- `bash` — Bash 5.2.37, statically linked for ARM64, 1.7 MB (stripped).
 
-## 获取方式
+## Building from source
 
-从源码编译（NDK r27d, Clang 18.0.4, API 34）:
+Build with NDK r27d, Clang 18.0.4, and API 34:
 
-```
+```bash
 CC=clang.exe --target=aarch64-linux-android34
 CFLAGS="-O2 -fPIE" LDFLAGS="-static -fPIE"
 ./configure --host=aarch64-linux-android --enable-static-link
 make -j4
 ```
 
-## 使用方式
+## Usage
 
-推送到设备:
-```
+Push the binary to a device:
+
+```bash
 adb push app/jni/bash/bash /data/local/tmp/
 adb shell chmod +x /data/local/tmp/bash
 adb shell /data/local/tmp/bash
 ```
 
-或者在 CMakeLists.txt 中引用（作为 native 工具）:
-```
+Alternatively, reference it from CMakeLists.txt as a native tool:
+
+```cmake
 set(BASH_PATH "${CMAKE_SOURCE_DIR}/../jni/bash/bash")
 ```
