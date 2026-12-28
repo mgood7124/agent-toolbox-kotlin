@@ -89,7 +89,7 @@ class AtomicReplaceTest {
      * false in that case; production call sites provide their own fallback behavior.
      */
     @Test
-    fun `concurrent replacements leave one writer's complete content`() {
+    fun `concurrent replacements leave one writers complete content`() {
         val dir = tempDir()
         val target = File(dir, "sessions.json")
         target.writeText("init")
