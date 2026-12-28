@@ -51,17 +51,38 @@ jobs:
         run: |
           sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;26.1.10909125"
 
-      - name: Generate an ephemeral release signing key
+      - name: Restore or generate release signing key
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          STORE_PASS="$(openssl rand -hex 32)"
-          KEY_PASS="$(openssl rand -hex 32)"
-          keytool -genkeypair -noprompt \
-            -keystore app/ci-debug.keystore -storetype JKS \
-            -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
-            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Agent Toolbox Android Build ${GITHUB_RUN_ID},O=mgood7124,C=AU"
-          chmod 600 app/ci-debug.keystore
+          KEYSTORE=app/ci-debug.keystore
+          STORE_PASS=android
+          KEY_PASS=android
+          mkdir -p release-key
+          # Reuse the keystore attached to the latest GitHub Release.
+          # Missing, inaccessible, or invalid assets are the only reasons to rotate.
+          if gh release download --latest --pattern agent-toolbox-release.keystore --dir release-key 2>/dev/null; then
+            if [ -s release-key/agent-toolbox-release.keystore ] &&
+               keytool -list -v -keystore release-key/agent-toolbox-release.keystore -storepass "$STORE_PASS" -alias androiddebugkey 2>/dev/null | grep -q 'PrivateKeyEntry'; then
+              cp release-key/agent-toolbox-release.keystore "$KEYSTORE"
+              echo "Reusing verified signing keystore from the latest GitHub Release."
+            else
+              echo "::warning::Latest release keystore is missing, unreadable, or invalid; generating a replacement."
+            fi
+          else
+            echo "No accessible signing keystore found in the latest GitHub Release; generating the initial key."
+          fi
+          if ! keytool -list -v -keystore "$KEYSTORE" -storepass "$STORE_PASS" -alias androiddebugkey 2>/dev/null | grep -q 'PrivateKeyEntry'; then
+            rm -f "$KEYSTORE"
+            keytool -genkeypair -noprompt \
+              -keystore "$KEYSTORE" -storetype JKS \
+              -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Agent Toolbox Android Release,O=mgood7124,C=AU"
+            echo "Generated a new signing key because no valid previous key was available."
+          fi
+          chmod 600 "$KEYSTORE"
           echo "RELEASE_KEYSTORE_PASSWORD=$STORE_PASS" >> "$GITHUB_ENV"
           echo "RELEASE_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
       - name: Build debug and signed release APKs
@@ -100,5 +121,6 @@ jobs:
             release-output/agent-toolbox-android-n-debug.apk \
             release-output/agent-toolbox-android-n-release.apk \
             release-output/SHA256SUMS.txt \
+            app/ci-debug.keystore#agent-toolbox-release.keystore \
             --title "Android N compatible signed release #${GITHUB_RUN_NUMBER}" \
-            --notes "Release APK built from commit ${GITHUB_SHA}. Minimum Android version: API 24 (Android 7.0 Nougat). Both APKs are signed with a randomly generated, per-run signing key. Signing identity is not persistent; installing a later release may require uninstalling the previous version and will remove its local data."
+            --notes "Release APK built from commit ${GITHUB_SHA}. Minimum Android version: API 24 (Android 7.0 Nougat). Both APKs use the signing key carried forward from the previous GitHub Release when it is accessible and valid. A new random key is generated only when no usable release keystore can be retrieved."
