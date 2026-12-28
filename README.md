@@ -2,68 +2,62 @@
 
 # mcp
 
-**Android 上的 AI Agent 工具执行环境**
+**AI agent tool execution environment for Android**
 
-DeepSeek 聊天客户端 · Bash 解释器 · MCP 工具编译器
+DeepSeek chat client · Bash interpreter · MCP tool compiler
 
-[![CI Build](https://github.com/Aasdqwe1/agent-toolbox-kotlin/actions/workflows/build.yml/badge.svg)](https://github.com/Aasdqwe1/agent-toolbox-kotlin/actions/workflows/build.yml)
-[![Version](https://img.shields.io/badge/version-1.0.1-blue)](https://github.com/Aasdqwe1/agent-toolbox-kotlin/releases)
+[![CI Build](https://github.com/mgood7124/agent-toolbox-kotlin/actions/workflows/build.yml/badge.svg)](https://github.com/mgood7124/agent-toolbox-kotlin/actions/workflows/build.yml)
+[![Version](https://img.shields.io/badge/version-1.0.1-blue)](https://github.com/mgood7124/agent-toolbox-kotlin/releases)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-green)](https://developer.android.com/)
 [![Kotlin](https://img.shields.io/badge/Kotlin-1.9.22-blueviolet)](https://kotlinlang.org/)
 [![License](https://img.shields.io/badge/license-Research-orange)](LICENSE)
 
 </div>
 
+> **Language notice:** English is the primary language for project-maintained documentation, source comments, tests, and user-facing text. Intentional localization resources and unmodified third-party/vendor content are preserved in their original languages.
+
 ---
 
-## 项目统计
+## Project statistics
 
-| 指标 | 数值 |
+| Metric | Value |
 |---|---|
-| 模块数 | 8 (`app` / `core` / `data` / `llm` / `tool-compiler` / `mcp-bridge` / `litert` / `mnn`) |
-| 工具数量 | 50+ (文件操作 / Bash / HTTP / 浏览器 / 微信 / 子 Agent 等) |
-| 子 Agent 类型 | 8 (EXPLORE / EDIT / TEST / DEBUG / DOCS / REVIEW / SEARCH / CHANNEL) |
-| 最低版本 | Android 7.0 (API 24+) |
-| 构建系统 | Gradle + Kotlin DSL |
+| Modules | 8 (`app` / `core` / `data` / `llm` / `tool-compiler` / `mcp-bridge` / `litert` / `mnn`) |
+| Tools | 50+ (file operations / Bash / HTTP / browser / WeChat / subagents, etc.) |
+| Subagent types | 8 (EXPLORE / EDIT / TEST / DEBUG / DOCS / REVIEW / SEARCH / CHANNEL) |
+| Minimum Android version | Android 7.0 (API 24+) |
+| Build system | Gradle + Kotlin DSL |
 
 ---
 
-## 架构概览
+## Architecture overview
 
 ```mermaid
 graph TD
-    A[Android App] --> B[LLM 后端]
-    A --> C[工具系统]
-    A --> D[多 Agent 编排]
-    
-    B --> B1[原生协议]
-    B --> B2[OpenAI 兼容]
-    
-    C --> C1[文件操作]
-    C --> C2[Bash 解释器]
-    C --> C3[HTTP 请求]
-    C --> C4[浏览器自动化]
-    C --> C5[微信桥接]
-    
-    D --> D1[主控 Agent]
-    D --> D2[子 Agent 池]
-    
-    style A fill:#f9f,stroke:#333,stroke-width:2px
-    style B fill:#bbf,stroke:#333
-    style C fill:#bfb,stroke:#333
-    style D fill:#fbf,stroke:#333
+    A[Android App] --> B[LLM Backend]
+    A --> C[Tool System]
+    A --> D[Multi-Agent Orchestration]
+    B --> B1[Native Protocol]
+    B --> B2[OpenAI Compatible]
+    C --> C1[File Operations]
+    C --> C2[Bash Interpreter]
+    C --> C3[HTTP Requests]
+    C --> C4[Browser Automation]
+    C --> C5[WeChat Bridge]
+    D --> D1[Main Agent]
+    D --> D2[Subagent Pool]
 ```
 
-**依赖方向**：`:app → :data → :core`，`:app → :llm → :core`，`:app → :mcp-bridge`，`:app → :litert → :llm`，`:app → :mnn → :llm`，无反向依赖。完整约束与强制校验见 [AGENTS.md](AGENTS.md) §2.2。
+**Dependency direction:** `:app → :data → :core`, `:app → :llm → :core`, `:app → :mcp-bridge`, `:app → :litert → :llm`, and `:app → :mnn → :llm`. Reverse dependencies are not allowed. See [AGENTS.md](AGENTS.md) §2.2 for the complete constraints and mandatory checks.
 
 ---
 
-## 核心能力
+## Core capabilities
 
-### LLM 聊天客户端
+### LLM chat client
 
 ```kotlin
-// 多轮对话 + 深度思考 + 联网搜索
+// Multi-turn conversations + reasoning mode + web search
 val client = LLMClientFactory.create(BackendType.NATIVE)
 val response = client.chat(
     messages = history,
@@ -72,190 +66,182 @@ val response = client.chat(
 )
 ```
 
-- 多轮对话上下文维护
-- 深度思考模式（推理过程可视化）
-- 联网搜索增强
-- SSE 流式响应
-- Keystore AES-256-GCM 加密存储
+- Multi-turn conversation context
+- Reasoning mode with a visible reasoning process
+- Web-search augmentation
+- SSE streaming responses
+- Keystore-backed AES-256-GCM encrypted storage
 
----
-
-### Bash 解释器
+### Bash interpreter
 
 ```bash
-# ARM64 静态编译 Bash 5.2.37
-./gradlew test          # 运行测试
-grep -r "TODO" app/src  # 搜索代码
-find . -name "*.kt"     # 查找文件
+# Statically compiled ARM64 Bash 5.2.37
+./gradlew test           # Run tests
+grep -r "TODO" app/src   # Search source code
+find . -name "*.kt"      # Find Kotlin files
 ```
 
-- 静态链接，无外部依赖
-- 完整 Shell 语法（管道/重定向/变量/循环）
-- 300 秒超时控制
-- stdout/stderr 统一捕获
+- Statically linked; no external runtime dependencies
+- Full shell syntax (pipes / redirection / variables / loops)
+- 300-second timeout
+- Unified stdout/stderr capture
 
----
-
-### MCP 工具编译器
+### MCP tool compiler
 
 ```kotlin
-@Tool(name = "read_file", description = "读取文件内容")
+@Tool(name = "read_file", description = "Read file contents")
 fun readFile(path: String): String {
     return File(path).readText()
 }
 ```
 
-- DSL + 注解两种定义方式
-- 编译为可执行代码
-- 支持 OpenAI/MCP 双 Schema
-- 工具注册表（`Toolbox`）
+- DSL- and annotation-based definitions
+- Compiles definitions into executable code
+- Supports OpenAI and MCP schemas
+- Tool registry (`Toolbox`)
 
----
-
-### 多 Agent 编排
+### Multi-agent orchestration
 
 ```mermaid
 sequenceDiagram
-    participant U as 用户
-    participant M as 主控 Agent
-    participant S as 子 Agent
-    
-    U->>M: 任务请求
-    M->>S: 委派任务
-    S-->>M: 执行结果
-    M-->>U: 整合回复
+    participant U as User
+    participant M as Main Agent
+    participant S as Subagent
+    U->>M: Task request
+    M->>S: Delegate task
+    S-->>M: Execution result
+    M-->>U: Consolidated response
 ```
 
-- 主控 + 8 种子 Agent
-- 工具白名单隔离
-- 待办任务推进
-- 并行/串行编排
+- Main agent plus 8 subagent types
+- Tool allowlist isolation
+- Task-list progression
+- Parallel and sequential orchestration
 
----
-
-### 微信桥接
+### WeChat bridge
 
 ```
 +-----------------+     +-----------------+
-|   原生直连通道   |     |  PRoot 官方插件  |
-|   (轻量收发)    |     |  (完整路由)      |
+| Native direct   |     | Official PRoot  |
+| connection      |     | plugin          |
+| (lightweight)   |     | (full routing)  |
 +--------+--------+     +--------+--------+
          |                       |
          +-----------+-----------+
                      |
-              +------v------+
-              |  消息轮询    |
-              |  (30s 间隔)  |
-              +-------------+
+              +------v-------+
+              | Message poll |
+              | (30s interval)|
+              +--------------+
 ```
 
-- OpenClawWeChat 原生直连
-- Debian PRoot 官方插件
-- 多账号会话隔离
-- 消息轮询接收
+- Native OpenClawWeChat connection
+- Official Debian PRoot plugin
+- Multi-account session isolation
+- Polling-based message reception
 
 ---
 
-## 项目结构
+## Project structure
 
 ```
 agent-toolbox-kotlin/
-├── app/                  # 主应用模块
-│   ├── src/main/java/    #   应用源码（UI / 工具 / Agent / 微信）
-│   ├── jni/bash/         #   Bash 5.2.37 静态编译二进制
-│   └── src/main/assets/skills/  # 内置技能包
-├── core/                 # 核心基础能力（LogStore / ChatMessage / SystemPromptComposer）
-├── data/                 # 本地持久化层（LocalStore）
-├── llm/                  # LLM 后端与协议适配（DeepSeek 逆向 / OpenAI 兼容）
-├── tool-compiler/        # MCP 工具编译器（纯 Kotlin/JVM）
-├── mcp-bridge/           # MCP 双向桥（本地工具发射 + 远程工具接收）
-├── litert/               # LiteRT-LM 本地模型后端（离线推理）
-├── docs/                 # 架构文档
-├── scripts/              # 构建辅助脚本
+├── app/                  # Main application module
+│   ├── src/main/java/    #   Application source (UI / tools / agents / WeChat)
+│   ├── jni/bash/         #   Statically compiled Bash 5.2.37 binary
+│   └── src/main/assets/skills/  # Built-in skill packages
+├── core/                 # Core foundations (LogStore / ChatMessage / SystemPromptComposer)
+├── data/                 # Local persistence layer (LocalStore)
+├── llm/                  # LLM backends and protocol adapters (DeepSeek / OpenAI-compatible)
+├── tool-compiler/        # MCP tool compiler (pure Kotlin/JVM)
+├── mcp-bridge/           # Bidirectional MCP bridge (local tool publishing + remote tool receiving)
+├── litert/               # LiteRT-LM local model backend (offline inference)
+├── docs/                 # Architecture documentation
+├── scripts/              # Build helper scripts
 └── gradle/               # Gradle Wrapper
 ```
 
 ---
 
-## 快速开始
+## Getting started
 
 ```bash
-# 克隆项目
-git clone https://github.com/Aasdqwe1/agent-toolbox-kotlin.git
+# Clone the repository
+git clone https://github.com/mgood7124/agent-toolbox-kotlin.git
 cd agent-toolbox-kotlin
 
-# 构建 Debug APK
+# Build the debug APK
 ./gradlew assembleDebug
 
-# 运行单元测试
+# Run unit tests
 ./gradlew test
 
-# 代码检查
+# Run code checks
 ./gradlew ktlintCheck
 ```
 
-**环境要求**：
+**Requirements:**
 - JDK 17+
 - Android SDK (compileSdk 34+)
-- 设备：Android 7.0+ (API 24+)
+- Android 7.0+ device (API 24+)
 
 ---
 
-## 文档入口
+## Documentation
 
-| 文档 | 说明 |
+| Document | Description |
 |---|---|
-| [AGENTS.md](AGENTS.md) | 仓库契约：依赖方向、不许动的东西、改代码固定动作 |
-| [tool-compiler/README.md](tool-compiler/README.md) | MCP 工具编译器 API 详解 |
-| [scripts/README.md](scripts/README.md) | 构建辅助脚本（aarch64 AAPT2 / Kotlin 自检 / 架构校验） |
-| [app/jni/README.md](app/jni/README.md) | JNI 桥接与 Bash 静态编译说明 |
-| [app/src/main/assets/skills/](app/src/main/assets/skills/) | 内置技能包文档（Git / Excel / SMB / GitHub Actions 等） |
+| [AGENTS.md](AGENTS.md) | Repository contract: dependency direction, protected areas, and required code-change procedures |
+| [tool-compiler/README.md](tool-compiler/README.md) | Detailed MCP tool compiler API documentation |
+| [scripts/README.md](scripts/README.md) | Build helper scripts (AArch64 AAPT2 / Kotlin checks / architecture validation) |
+| [app/jni/README.md](app/jni/README.md) | JNI bridge and static Bash build notes |
+| [app/src/main/assets/skills/](app/src/main/assets/skills/) | Built-in skill documentation (Git / Excel / SMB / GitHub Actions, etc.) |
 
 ---
 
-## 贡献
+## Contributing
 
-欢迎提交 Issue 和 Pull Request！
+Issues and pull requests are welcome!
 
-**提交流程**：
-1. Fork 本仓库
-2. 创建特性分支 (`git checkout -b feature/amazing-feature`)
-3. 提交更改 (`git commit -m 'feat: add amazing feature'`)
-4. 推送分支 (`git push origin feature/amazing-feature`)
-5. 打开 Pull Request
+**Workflow:**
+1. Fork this repository.
+2. Create a feature branch (`git checkout -b feature/amazing-feature`).
+3. Commit your changes (`git commit -m 'feat: add amazing feature'`).
+4. Push the branch (`git push origin feature/amazing-feature`).
+5. Open a pull request.
 
-**代码规范**：
-- 通过 CI 检查 (GitHub Actions)
-- 遵守 Kotlin 代码规范 (`ktlint`)
-- 新增功能包含单元测试
-- 更新相关文档
+**Code standards:**
+- Pass CI checks (GitHub Actions).
+- Follow Kotlin conventions (`ktlint`).
+- Include unit tests for new features.
+- Update relevant documentation.
 
 ---
 
-## 版本历史
+## Version history
 
-| 版本 | 日期 | 变更 |
+| Version | Date | Changes |
 |---|---|---|
-| **v1.0.1** | 当前 | 协程重构、Token 加密存储、精简运行时依赖 |
-| **v1.0.0** | 2026-07-23 | 初始稳定版：LLM 客户端、Bash、MCP 编译器 |
+| **v1.0.1** | Current | Coroutine refactoring, encrypted token storage, reduced runtime dependencies |
+| **v1.0.0** | 2026-07-23 | Initial stable release: LLM client, Bash, and MCP compiler |
 
 ---
 
-## 许可证
+## License
 
-本项目仅供学习和研究参考使用，**严禁任何商业活动和滥用**。
+This project is provided for learning and research purposes only. **Commercial use and abuse are strictly prohibited.**
 
-- 禁止将本项目或基于本项目的代码用于商业目的
-- 禁止用于任何违法违规活动
-- 禁止滥用 DeepSeek 私密 API 或违反其服务条款
-- 使用者需自行承担所有法律责任
+- Do not use this project or derivative code for commercial purposes.
+- Do not use it for unlawful activities.
+- Do not abuse the DeepSeek private API or violate its terms of service.
+- Users are solely responsible for their use of the software and any resulting legal consequences.
 
-详见 [LICENSE](LICENSE)。
+See [LICENSE](LICENSE) for details.
 
 ---
 
 <div align="center">
 
-**维护者**: Aasdqwe1 | **邮箱**: qq3044672287@hotmail.com | **GitHub**: [Aasdqwe1/agent-toolbox-kotlin](https://github.com/Aasdqwe1/agent-toolbox-kotlin)
+**Maintainer:** Aasdqwe1 | **Email:** qq3044672287@hotmail.com | **GitHub:** [mgood7124/agent-toolbox-kotlin](https://github.com/mgood7124/agent-toolbox-kotlin)
 
 </div>
