@@ -1,0 +1,11 @@
+{
+  "name": "redteam-recon-pipeline",
+  "version": "1.0.0",
+  "description": "ProjectDiscovery 信息收集流水线：subfinder→dnsx→naabu→httpx→katana 一键铺开域名资产面",
+  "author": "dsh-purge · MIT",
+  "minApp": "",
+  "requires": [],
+  "pipDependencies": [],
+  "aptDependencies": [],
+  "scripts": []
+}

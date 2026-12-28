@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>dsh-purge-community-ui</title>
+<style>
+  :root{
+    --bg:#121212; --fg:#e8e8e8; --dim:#8a8a8a; --line:#2a2a2a;
+    --ok:#4ec9a0; --warn:#e0b050; --err:#ff8a8a;
+  }
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+    font:13px/1.6 -apple-system,"Noto Sans CJK SC",sans-serif;}
+  /* box-sizing 必须在 CSS 里就定下：只在 JS 里设过一次，
+     那么「safeArea 还没到」的首帧仍然会溢出。 */
+  /*
+   * ⚠️ contain:paint 不是样式偏好，是**功能必需**。
+   *
+   * 插件的浮窗写的是 position:fixed —— fixed 的包含块默认是**视口**，
+   * 所以给它父容器加 padding 一点用都没有：它直接贴到屏幕边缘、
+   * 压住状态栏和导航条。
+   *
+   * 规范规定：祖先元素只要有 transform / filter / will-change / contain 之一，
+   * 就会成为 fixed 后代的包含块。这里用 contain:paint 建立包含块，
+   * 插件的 fixed 元素于是相对 #app 定位，#app 的 padding 就真的生效了。
+   */
+  #app{height:100%;display:flex;flex-direction:column;box-sizing:border-box;
+    position:relative;contain:paint;}
+  header{padding:10px 12px;border-bottom:1px solid var(--line);flex:none;}
+  header h1{margin:0;font-size:14px;font-weight:600;}
+  header .sub{color:var(--dim);font-size:11px;margin-top:2px;}
+  #stage{flex:1;overflow:auto;padding:10px 12px;
+    padding-bottom:calc(10px + env(safe-area-inset-bottom));}
+  .card{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;}
+  .card h2{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--dim);}
+  /*
+   * 槽位容器是插件 fixed 元素的**包含块**，所以它必须有 position。
+   * 这样插件浮窗会落在这个框里，而不是飞到整页 —— 至少它不会压住系统栏。
+   *
+   * 代价要认：插件原本想「浮在整屏右上角」，现在被限制在一个卡片里。
+   * 这是本机没有 dsh 那层 overlay 宿主导致的，不是插件的问题。
+   */
+  .slot-box{border:1px dashed var(--line);border-radius:8px;padding:8px;min-height:40px;
+    position:relative;overflow:auto;}
+  .slot-box[data-dsh-empty]{color:var(--dim);font-size:11px;}
+  .slot-box[data-dsh-empty]::after{content:"这个位置还没有插件挂东西";}
+  .ok{color:var(--ok);} .warn{color:var(--warn);} .err{color:var(--err);}
+  pre{margin:6px 0 0;padding:8px;background:#1a1a1a;border-radius:8px;
+    font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:240px;overflow:auto;}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  button{background:#242424;color:var(--fg);border:1px solid var(--line);
+    border-radius:8px;padding:6px 10px;font-size:12px;}
+  button:active{background:#303030;}
+
+    /* 入口开关行：勾选 = 显示。关掉只是不渲染，插件本身照常工作。 */
+    .slot-switches { margin-top: 8px; border-top: 1px dashed rgba(128,128,128,.35); padding-top: 6px; }
+    .slot-switches .sw-head {
+      font-size: 11px; opacity: .7; margin-bottom: 2px;
+      letter-spacing: .02em;
+    }
+    .slot-switches .sw-row { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 5px 0; }
+    .slot-switches .sw-row input { width: 16px; height: 16px; margin: 0; flex: none; }
+    .slot-switches .sw-note { font-size: 11px; color: var(--danger, #d93025); margin-bottom: 4px; }
+    .slot-switches .sw-text { display: flex; flex-direction: column; line-height: 1.35; }
+    .slot-switches .sw-sub { font-size: 10.5px; opacity: .55; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>dsh-purge-community-ui</h1>
+    <div class="sub" id="sub">正在初始化…</div>
+  </header>
+  <div id="stage">
+    <div class="card" id="boot-card">
+      <h2>运行时</h2>
+      <div id="boot" class="sub">—</div>
+      <div class="row" style="margin-top:8px">
+        <button onclick="reload()">重新加载</button>
+      </div>
+    </div>
+
+    <!-- 插件挂载点。name 与 dsh 的槽位名一一对应，插件注册到哪个就出现在哪个。 -->
+    <div class="card">
+      <h2>shell.overlay —— 浮层</h2>
+      <div class="slot-box" data-dsh-slot="shell.overlay"></div>
+      <div class="slot-switches" data-slot-switches="shell.overlay"></div>
+    </div>
+    <div class="card">
+      <h2>sidebar.footer.action —— 侧栏按钮</h2>
+      <div class="slot-box" data-dsh-slot="sidebar.footer.action"></div>
+      <div class="slot-switches" data-slot-switches="sidebar.footer.action"></div>
+    </div>
+    <div class="card">
+      <h2>conversation.session.header.utilities —— 会话头按钮</h2>
+      <div class="slot-box" data-dsh-slot="conversation.session.header.utilities"></div>
+      <div class="slot-switches" data-slot-switches="conversation.session.header.utilities"></div>
+    </div>
+
+    <div class="card">
+      <h2>安全区（排障用）</h2>
+      <div id="safearea" class="sub">—</div>
+    </div>
+
+    <div class="card">
+      <h2>错误</h2>
+      <div id="errors" class="sub">无</div>
+    </div>
+  </div>
+</div>
+<script>
+/**
+ * 插件页（dsh-purge-community-ui）：插件的浏览器 bundle 挂载点。
+ *
+ * 做三件事：
+ *   1. 从桥取界面垫片源码并执行（垫片提供迷你 React / 模块加载器 / 槽位表）；
+ *   2. 逐个取插件的前端 bundle、注册工厂、bootClient(id)；
+ *   3. 把槽位容器声明出去，让插件挂进来；任何失败都显示在页面上。
+ *
+ * 为什么每步都写状态到页面：这一层出问题时通常**什么都不显示**（白屏），
+ * 用户无从判断是「插件没有界面」还是「加载炸了」。有了状态行就能直接看出来。
+ */
+(function () {
+  const sub = document.getElementById("sub");
+  const boot = document.getElementById("boot");
+  const errBox = document.getElementById("errors");
+
+  function say(text, cls) {
+    boot.innerHTML = "";
+    const span = document.createElement("span");
+    if (cls) span.className = cls;
+    span.textContent = text;
+    boot.appendChild(span);
+  }
+
+  function fail(text, detail) {
+    say(text, "err");
+    errBox.innerHTML = "";
+    const pre = document.createElement("pre");
+    pre.textContent = String(detail || text);
+    errBox.appendChild(pre);
+  }
+
+  /**
+   * 桥是否可用。
+   *
+   * 名字必须是 AppBridge —— 宿主 addJavascriptInterface(bridge, "AppBridge") 注册的就是它。
+   * 写成 Pages 会得到 undefined，然后整个页面停在「桥不可用」，
+   * 而那只是一种「看起来像功能没做」的白屏。
+   */
+  function bridge() {
+    return (typeof AppBridge !== "undefined" && AppBridge) ? AppBridge : null;
+  }
+
+  /**
+   * 把系统栏避让量加到根容器上。
+   *
+   * 这一页是全屏沉浸的（画到状态栏底下，底色才连续），但 Android 的 WebView
+   * 不提供 env(safe-area-inset-*)，页面自己算不出刘海与导航条的高度。
+   * 宿主把真实值以 **px** 给过来，这里按 devicePixelRatio 折成 CSS px。
+   */
+  /**
+   * 把避让量写进样式。**抽出来**是因为它能从两条路进来：
+   *   ① 页面主动问 AppBridge.safeArea()（首帧）；
+   *   ② 宿主在 inset 真正派发后推 __dshSafeArea(json)（attach 之后）。
+   * 只做 ① 会在「60ms 时还没派发」的情况下拿到全 0，看起来完全没避让 ——
+   * 这正是第一版的现象。
+   */
+  /**
+   * 把拿到的安全区数值显示出来。
+   *
+   * 为什么要显示：避让失效有三种完全不同的原因（值没到 / 值到了没生效 /
+   * fixed 不受父容器约束），肉眼全一样。把数值摆在页面上，
+   * 一眼就能分辨是哪种，不用再猜。
+   */
+  function showSafeArea(v, how) {
+    const box = document.getElementById("safearea");
+    if (!box) return;
+    const app = document.getElementById("app");
+    const cs = app ? getComputedStyle(app) : null;
+    box.textContent =
+      "来源=" + (v && v.source ? v.source : how) +
+      "  top=" + (v ? v.top : "?") + "px bottom=" + (v ? v.bottom : "?") + "px" +
+      "  dpr=" + (window.devicePixelRatio || 1) +
+      "  padding-top=" + (cs ? cs.paddingTop : "?") +
+      "  页面顶=" + (app ? Math.round(app.getBoundingClientRect().top) : "?");
+  }
+
+  function paintSafeArea(v, how) {
+    if (!v) { showSafeArea(null, how || "null"); return; }
+    showSafeArea(v, how);
+    const dpr = window.devicePixelRatio || 1;
+    const app = document.getElementById("app");
+    if (!app) return;
+    const px = function (n) { return (Math.round((n / dpr) * 2) / 2) + "px"; };
+    const top = px(v.top || 0);
+    const bottom = px(v.bottom || 0);
+    const left = px(v.left || 0);
+    const right = px(v.right || 0);
+    app.style.paddingTop = top;
+    app.style.paddingBottom = bottom;
+    app.style.paddingLeft = left;
+    app.style.paddingRight = right;
+    app.style.boxSizing = "border-box";
+    app.style.height = "100%";
+
+    // 关键的一步：插件写的是 position:fixed，它的最近包含块若落在视口，
+    // 父容器的 padding 对它就完全无效 —— 于是浮窗贴边压住系统栏。
+    // 这里把同一份避让量以 CSS 变量暴露出去，槽位容器再消费（见 .slot-box）。
+    app.style.setProperty("--sa-top", top);
+    app.style.setProperty("--sa-bottom", bottom);
+    app.style.setProperty("--sa-left", left);
+    app.style.setProperty("--sa-right", right);
+    // transform 让 #app 成为 fixed 后代的包含块（兼容老 WebView 的兜底，
+    // contain:paint 在 CSS 里已经设了；两条一起上更稳）。
+    app.style.transform = "translateZ(0)";
+  }
+
+  function applySafeArea() {
+    const b = bridge();
+    if (!b || typeof b.safeArea !== "function") return;
+    let raw;
+    try { raw = b.safeArea(); } catch (e) { return; }
+    let v;
+    try { v = JSON.parse(raw); } catch (e) { return; }
+    paintSafeArea(v, "query");
+  }
+
+  /**
+   * 宿主推过来的入口。宿主拿到真实 inset 后会调它 ——
+   * 名字固定为 __dshSafeArea，宿主侧就是按这个名字调的。
+   */
+  window.__dshSafeArea = function (json) {
+    let v;
+    try { v = typeof json === "string" ? JSON.parse(json) : json; } catch (e) { return; }
+    paintSafeArea(v, "push");
+  };
+
+  function loadScript(code, label) {
+    try {
+      // 用 Function 包一层：让 bundle 有自己的作用域，局部 const 不污染页面。
+      new Function(code)();
+      return true;
+    } catch (e) {
+      fail(label + " 执行失败", e && e.stack ? e.stack : String(e));
+      return false;
+    }
+  }
+
+  function bootOne(hub, id) {
+    const raw = bridge().clientBundleCode(id);
+    const obj = JSON.parse(raw);
+    if (obj.error) return { id: id, ok: false, error: obj.error };
+    if (!loadScript(obj.code, "插件 " + id + " 的前端")) {
+      return { id: id, ok: false, error: "脚本执行失败" };
+    }
+    // hub 就是 window.DshUiHost 本身，不能再点一层 DshUiHost ——
+    // 写成 hub.DshUiHost.bootClient 会得到「Cannot read properties of undefined」。
+    //
+    // 模块 id 用**注册表里真实的那个**，不能拿插件目录名去调。
+    // 插件注册时写的是 window.__ModuleLoader__.load({ id: "dsh-purge" })，
+    // 而插件目录/包名是 "dsh-purge-community" —— 两者不同，
+    // 直接拿目录名 bootClient 会「没有注册过这个模块」。
+    const regIds = hub.modules();
+    const target = regIds.indexOf(id) >= 0
+      ? id
+      : (regIds.length === 1 ? regIds[0] : null);
+    if (target === null) {
+      return {
+        id: id,
+        ok: false,
+        error: "这个 bundle 注册的模块 id 是 [" + regIds.join(", ") + "]，与插件 id 不同，无法自动对应",
+      };
+    }
+    // 第二个参数是**宿主包名**（b.id = dsh-purge-community），与注册 id（dsh-purge）分开记 ——
+    // 对账时只有包名可信（clientBundles 的键），卸载时只有注册 id 可用。
+    const res = hub.bootClient(target, id);
+    if (!res.ok) return { id: id, moduleId: target, ok: false, error: res.error };
+    return { id: id, moduleId: target, ok: true, slots: res.slots };
+  }
+
+  async function start() {
+    const b = bridge();
+    if (!b) { fail("页面桥不可用", "AppBridge 对象不存在，这个页面只能在 App 内打开"); return; }
+
+    // ① 取垫片并执行
+    const shim = b.dshClientHost();
+    let parsed;
+    try { parsed = JSON.parse(shim); } catch (e) { parsed = null; }
+    if (parsed && parsed.error) { fail("界面垫片读取失败", parsed.error); return; }
+    if (!loadScript(shim, "界面垫片")) return;
+    if (!window.DshUiHost) { fail("界面垫片没有生效", "DshUiHost 未定义"); return; }
+
+    // ①b 插件的 HTTP 路由（如 /redteam/api）：页面是 file:// 打开的，插件前端的
+    // fetch('/redteam/api') 会被解析成 file:///redteam/api 并判越界拦掉 —— 交给宿主代发。
+    try { window.DshUiHost.installFetchBridge(b); } catch (e) { /* 老垫片没有这个函数 */ }
+
+    // ② 有哪些插件带前端
+    const listRaw = b.clientBundles();
+    let list;
+    try { list = JSON.parse(listRaw); } catch (e) { fail("插件清单解析失败", listRaw); return; }
+    if (list.error) { fail("读插件清单失败", list.error); return; }
+    const all = list.bundles || [];
+    const bundles = all.filter(function (x) { return x.hasClient !== false; });
+    // 有插件但在本机找不到前端：明说，不要让人以为「插件坏了」。
+    const noClient = all.filter(function (x) { return x.hasClient === false; });
+    if (bundles.length === 0) {
+      say(
+        noClient.length
+          ? "有插件启用，但它们的发布包里没有浏览器端文件"
+          : "没有已启用的插件带前端界面",
+        "warn",
+      );
+      sub.textContent = noClient.length
+        ? noClient.map(function (x) { return x.id; }).join("、") +
+          " —— 这些插件只有服务端部分（工具 / 提示词 / 钩子），没有渲染界面。\n" +
+          "它们的功能在对话里通过工具调用生效，不需要界面。"
+        : "启用一个带 client bundle 的插件后回到这里";
+      window.DshUiHost.refresh();
+      repaintSwitches("");
+      return;
+    }
+
+    // ③ 声明槽位容器（插件 inject 的回调要等这个）
+    document.querySelectorAll("[data-dsh-slot]").forEach(function (el) {
+      window.DshUiHost.declareSlot(el.getAttribute("data-dsh-slot"));
+    });
+
+    // ③b 先对账：把已经不在清单里的插件前端卸掉。
+    // 否则禁用插件后回到本页，它的浮窗/卡片仍然挂在上一轮 boot 出来的 DOM 上。
+    // 注意：走到这里时 list.error 已经在上面 return 掉了（「读插件清单失败」分支），
+    // bundles 是可信清单 —— 可以直接拿去对账。
+    try {
+      if (window.DshUiHost.pruneTo) window.DshUiHost.pruneTo(bundles.map(function (x) { return x.id; }));
+    } catch (e) { /* 老垫片没有 pruneTo：按旧行为 */ }
+
+    // ④ 逐个跑
+    const results = bundles.map(function (x) { return bootOne(window.DshUiHost, x.id); });
+    const good = results.filter(function (r) { return r.ok; });
+    const bad = results.filter(function (r) { return !r.ok; });
+
+    say(
+      "已加载 " + good.length + " 个插件" + (bad.length ? "，" + bad.length + " 个失败" : ""),
+      bad.length ? "warn" : "ok",
+    );
+    sub.textContent = bundles.map(function (x) { return x.id + " (" + Math.round(x.bytes / 1024) + "KB)"; }).join("、") +
+      (noClient.length ? "  ｜ 无界面: " + noClient.map(function (x) { return x.id; }).join("、") : "");
+
+    // 插件浮窗补安全区。
+    //
+    // 光靠父容器 padding 不够：插件用的是 position:fixed，一旦它的包含块
+    // 落在视口，父容器的内边距就管不到它。这里再补一条全局 CSS，
+    // 用安全区变量把插件的已知浮窗容器往下推。
+    //
+    // 为什么写具体类名而不是通用规则：通用规则会连累插件内部本来正常的定位。
+    // 这几个类是 dsh-purge 的浮窗根节点，实测 5 处 fixed 里影响观感的就是它们。
+    if (!document.getElementById("dsh-safe-override")) {
+      const st = document.createElement("style");
+      st.id = "dsh-safe-override";
+      st.textContent = [
+        ".rt-dock{top:calc(12px + var(--sa-top,0px)) !important;",
+        "  right:calc(12px + var(--sa-right,0px)) !important;",
+        "  max-height:calc(100% - var(--sa-top,0px) - var(--sa-bottom,0px) - 24px) !important;}",
+        ".rt-full{top:var(--sa-top,0px) !important;bottom:var(--sa-bottom,0px) !important;}",
+        ".rt-modal{padding-top:var(--sa-top,0px) !important;padding-bottom:var(--sa-bottom,0px) !important;}",
+      ].join("\n");
+      document.head.appendChild(st);
+    }
+
+    // 铺槽位
+    document.querySelectorAll("[data-dsh-slot]").forEach(function (el) {
+      window.DshUiHost.slots.renderInto(el.getAttribute("data-dsh-slot"));
+    });
+
+    // 入口开关：放在最后画 —— 它要先读禁用集合（顺带把它推给垫片），
+    // 再让槽位按「已关掉的不渲染」重铺一次。顺序反了会先闪一下再消失。
+    repaintSwitches("");
+
+    // 失败与垫片记录的运行时错误一并展示
+    const lines = [];
+    bad.forEach(function (r) { lines.push(r.id + ": " + r.error); });
+    (window.DshUiHost.errors() || []).forEach(function (m) { lines.push(m); });
+    if (lines.length) {
+      errBox.innerHTML = "";
+      const pre = document.createElement("pre");
+      pre.textContent = lines.join("\n");
+      errBox.appendChild(pre);
+    }
+  }
+
+  /**
+   * 画「界面入口」开关：每个槽位下面列出该槽位注册了哪些入口，逐条给一个勾选框。
+   *
+   * ## 为什么需要这一块
+   *
+   * 插件一旦 apply，它的侧栏按钮 / 会话头按钮 / 浮层就长在界面上了。整插件开关只能
+   * 全给或全不给 —— 想留红队控制台、只关那个常驻浮窗，做不到。入口是插件对外露的脸，
+   * 比工具更容易碍事（浮窗永远压在右上角），必须能单独关。
+   *
+   * ## 数据源
+   *
+   * 清单来自垫片（`slotItems()`）—— 只有它知道插件往哪个槽位注册了什么；
+   * 显隐状态来自宿主偏好（`AppBridge.disabledSlots()`）。点在原生落盘，
+   * 然后把最新的禁用集合推回垫片并重绘，两个页面立刻一致。
+   */
+  /**
+   * 重画整个开关区 + 槽位。
+   *
+   * 抽出来是因为「点一下之后要做什么」有三件事必须按顺序做，散在事件里迟早漏一件：
+   *   1. 重拉宿主偏好（权威副本）；
+   *   2. 推给垫片（它按这个集合在 renderInto 里过滤）；
+   *   3. 重铺槽位（组件的出现/消失就发生在这一步）。
+   * 参数 note 非空时一并画到开关区顶部，让失败可见。
+   */
+  function repaintSwitches(note) {
+    renderSlotSwitches(note);
+    document.querySelectorAll("[data-dsh-slot]").forEach(function (el) {
+      try { window.DshUiHost.slots.renderInto(el.getAttribute("data-dsh-slot")); } catch (e) { /* 忽略 */ }
+    });
+  }
+
+  function renderSlotSwitches(note) {
+    const b = bridge();
+    const hub = window.DshUiHost;
+    if (!hub || !hub.slotItems) return;
+    let disabled = [];
+    try {
+      const raw = b ? b.disabledSlots() : "{}";
+      const parsed = JSON.parse(raw);
+      disabled = parsed.keys || [];
+    } catch (e) { disabled = []; }
+    hub.setDisabled(disabled);
+
+    const items = hub.slotItems() || [];
+    document.querySelectorAll("[data-slot-switches]").forEach(function (box) {
+      const slot = box.getAttribute("data-slot-switches");
+      const mine = items.filter(function (x) { return x.slot === slot; });
+      box.innerHTML = "";
+      if (mine.length === 0) return;
+      // 标题只写「界面组件 + 计数」：说清楚这一块是干什么的、现在显示几个，
+      // 不再堆一句解释（用户已经知道插件在跑，不需要每次都被告知）。
+      const onCount = mine.filter(function (x) { return !x.disabled; }).length;
+      if (note) {
+        const errEl = document.createElement("div");
+        errEl.className = "sw-note";
+        errEl.textContent = note;
+        box.appendChild(errEl);
+      }
+      const head = document.createElement("div");
+      head.className = "sw-head";
+      head.textContent = "界面组件　" + onCount + "/" + mine.length + " 显示";
+      box.appendChild(head);
+      mine.forEach(function (it) {
+        const row = document.createElement("label");
+        row.className = "sw-row";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = !it.disabled;
+        cb.addEventListener("change", function () {
+          const want = cb.checked;
+          if (!b || !b.setSlotEnabled) { cb.checked = !want; return; }
+          let res = null;
+          try {
+            res = JSON.parse(b.setSlotEnabled(it.pluginId, it.slot, it.id, want));
+          } catch (e) {
+            res = { error: String(e) };
+          }
+          if (!res || res.error) {
+            // 写失败就把勾改回去，并把原因摆到页面上 —— 静默弹回等于让用户以为是自己没点到。
+            cb.checked = !want;
+            repaintSwitches("写入失败：" + ((res && res.error) || "未知"));
+            return;
+          }
+          // 落盘成功后重绘：重新拉禁用集合 → 推给垫片 → 槽位重铺，
+          // 于是这个入口立刻消失/出现，不必手动刷新。
+          repaintSwitches("");
+        });
+        // 文本用两段竖向排：上行是入口名，下行是归属插件。
+        // 刻意**不用**「·」当分隔符 —— 一排里几个点连起来像句号，读起来散。
+        const span = document.createElement("span");
+        span.className = "sw-text";
+        const nameEl = document.createElement("span");
+        nameEl.textContent = (it.label || it.id) + (it.disabled ? "（已隐藏）" : "");
+        span.appendChild(nameEl);
+        if (it.pluginId) {
+          const idEl = document.createElement("span");
+          idEl.className = "sw-sub";
+          idEl.textContent = it.pluginId;
+          span.appendChild(idEl);
+        }
+        row.appendChild(cb);
+        row.appendChild(span);
+        box.appendChild(row);
+      });
+    });
+  }
+
+  window.reload = function () { location.reload(); };
+  window.reload = function () { location.reload(); };
+
+  // 页面可能刚被创建（桥要等 App 注入完），稍等一下再跑。
+  setTimeout(function () {
+    applySafeArea();
+    start().catch(function (e) { fail("初始化异常", e && e.stack ? e.stack : String(e)); });
+  }, 60);
+
+  // 旋屏、分屏、导航栏切换都会改避让量，跟着重算。
+  window.addEventListener("resize", function () { applySafeArea(); });
+})();
+</script>
+</body>
+</html>

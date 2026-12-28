@@ -1,0 +1,11 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+        android:shape="rectangle">
+        <!-- 中性说明容器：低层级容器底色 + 一圈细描边，不用高饱和错误色。
+             与 item_openai_group 的分组卡同一套语言（12dp 圆角 / 1dp outlineVariant）。 -->
+        <solid android:color="?attr/colorSurfaceContainerHigh" />
+        <corners android:radius="12dp" />
+        <stroke
+            android:width="1dp"
+            android:color="?attr/colorOutlineVariant" />
+    </shape>
+    

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 通用 分组 · general
+     外观、导航与通知三块互不相关的设置装在一张卡里，所以它们各自
+     用 SettingsCardSubtitle 而不是主标题——卡片主标题只有一个（主题与布局）。
+
+     改造要点：分隔线两侧的小节现在有统一的节奏（小节标题 16dp 上间距、控件 10dp、
+     说明 4dp），原先这套数字在每张卡里各写一遍，改一处漏一处就对不齐。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/SettingsCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_appearance_section_title" />
+
+        <TextView
+            style="@style/SettingsCardSubtitle"
+            android:layout_marginTop="16dp"
+            android:text="@string/settings_theme_title" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/theme_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/theme_system"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_theme_system" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/theme_light"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_theme_light" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/theme_dark"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_theme_dark" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <View style="@style/SettingsDivider" />
+
+        <!-- 待办注入开关已移除：注入恒关，待办工具与面板照常可用。 -->
+
+        <!-- 导航方式：侧滑抽屉（聊天软件常见）/ 底部导航栏（原有五页） -->
+        <TextView
+            style="@style/SettingsCardSubtitle"
+            android:text="@string/nav_mode_title" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/nav_mode_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/nav_mode_bottom"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/nav_mode_bottom" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/nav_mode_drawer"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/nav_mode_drawer" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

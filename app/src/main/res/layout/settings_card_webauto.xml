@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 模型与后端 分组 · Web 自动化站点档案
+     独立成卡（原来附在「LLM 后端」卡里）：只有后端选「Web 自动化」时才有意义，
+     所以整张卡按后端显示/隐藏（id 仍是 webauto_config，切换逻辑无需改动，
+     只是切换对象从卡内的一个纵向块升级成了卡片本身——否则隐藏了内容、
+     卡片外框还留着一条空白的紫边）。
+
+     改造要点：卡里原先有三段说明（一句话简介 + 用法 + 选择器语法），
+     三段用同一个字号排下来，读起来像一篇小文档。现在只留一句简介，
+     用法与选择器语法降级为 MicroHint 放在列表之下——它们是「用到才查」的资料。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/webauto_config"
+    style="@style/SettingsCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_webauto_card_title" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_webauto_hint" />
+
+        <!-- 档案列表：单击切换、长按编辑、左右滑删 -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/webauto_profile_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:clipToPadding="false" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_add_webauto_profile"
+            style="@style/SettingsButton"
+            android:text="@string/settings_webauto_add_profile" />
+
+        <TextView
+            style="@style/SettingsMicroHint"
+            android:layout_marginTop="10dp"
+            android:text="@string/settings_webauto_profile_usage" />
+
+        <TextView
+            style="@style/SettingsMicroHint"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_webauto_help" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

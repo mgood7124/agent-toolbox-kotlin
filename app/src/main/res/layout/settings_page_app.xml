@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+    <!-- 设置页。顶层是「工具栏 + 可滚动内容」的竖向容器：
+         工具栏用于承载导航入口（抽屉模式下是汉堡按钮；底栏模式下图标隐藏，
+         但工具栏仍在，保证标题样式与其他页面一致）。
+
+         内容区的组织方式：
+           - 每张设置一张卡片文件，改一张不必翻整页；**一张卡片只讲一件事**
+             （后端选择 / Web 站点档案 / 本地引擎曾经挤在同一张卡里，共 327 行，
+             想改「模型路径」得先在「LLM 后端」标题下面翻三屏，现已拆成三张）；
+           - 卡片按语义分组，组间加小标题 + 一句组说明（SettingsSectionHeader +
+             SettingsSectionHint），标题回答「这组叫什么」，说明回答「这组管什么」；
+           - 圆角 / 字号 / 说明色 / 分隔线 / 按钮危险态全部收敛到 @style 令牌
+             （settings_styles.xml），一处改全页生效；
+           - 分组顺序按「改动频率」：外观 → 执行环境 → 模型 → 请求行为 → 智能体
+             → 对外服务 → 数据。
+
+         卡片自身只带 marginBottom（写在 SettingsCard 里），不带 marginTop：
+         这样「组说明紧贴第一张卡、组内卡片彼此等距」由标题与卡片的组合自然成立，
+         不需要在每张卡片上手写外边距（改一处漏一处就会让某张卡跟邻居错开）。 -->
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/settingsToolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:title="@string/settings_tab_app" />
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="24dp">
+
+                <!-- 外观与交互：主题配色 / 待办注入 / 导航方式 / 语音朗读 -->
+                <TextView
+                    style="@style/SettingsSectionHeaderFirst"
+                    android:text="@string/settings_section_general" />
+
+                <TextView
+                    style="@style/SettingsSectionHint"
+                    android:text="@string/settings_section_general_hint" />
+
+                <include layout="@layout/settings_card_general" />
+
+                <!-- 执行环境：Debian PRoot / 原生 chroot -->
+                <TextView
+                    style="@style/SettingsSectionHeader"
+                    android:text="@string/settings_section_runtime" />
+
+                <TextView
+                    style="@style/SettingsSectionHint"
+                    android:text="@string/settings_section_runtime_hint" />
+
+                <include layout="@layout/settings_card_runtime" />
+
+                <!-- 模型与后端：后端选择 + 按需出现的后端专属卡片。
+                     三张「按后端出现」的卡（Web 站点档案 / 本地引擎 / DeepSeek / OpenAI）
+                     互斥显示，所以同屏永远只有一两张，不会堆成一面墙。 -->
+                <TextView
+                    style="@style/SettingsSectionHeader"
+                    android:text="@string/settings_section_model" />
+
+                <TextView
+                    style="@style/SettingsSectionHint"
+                    android:text="@string/settings_section_model_hint" />
+
+                <include layout="@layout/settings_card_llm" />
+                <include layout="@layout/settings_card_webauto" />
+                <include layout="@layout/settings_card_local_engine" />
+                <include layout="@layout/settings_card_deepseek" />
+                <include layout="@layout/settings_card_openai" />
+
+                <!-- 请求与工具：与后端选择无关的请求行为开关 -->
+                <TextView
+                    style="@style/SettingsSectionHeader"
+                    android:text="@string/settings_section_request" />
+
+                <TextView
+                    style="@style/SettingsSectionHint"
+                    android:text="@string/settings_section_request_hint" />
+
+                <include layout="@layout/settings_card_request" />
+
+                <!-- 联网与语音：都不是「模型是谁」的问题，而是「工具走哪个分支」。
+                     原先挂在「外观与交互」组下——用户为了关掉联网计费，得先翻主题和导航方式。
+                     现在归入「请求与工具」：与工具调用去重、协议形态同属「请求怎么发」。 -->
+                <include layout="@layout/settings_card_web_deepseek" />
+                <include layout="@layout/settings_card_audio" />
+
+                <!-- 「提示词注入明细」整组已下线：
+                     它原本提供人格段 / 记忆索引两个开关，但两者都不该有开关 ——
+                     人格是「人设档案」的事（选了人设就用，没选就没有），
+                     记忆是「记忆库」的事（库开着就注入，不想让模型看见就停用那一条）。
+                     再给一道总闸只会制造「开关都开着却没生效」的困惑。 -->
+
+                <!-- 智能体与人设：限流重试 + 子 Agent + 人设提示词。
+                     人设卡此前孤零零地挂在「智能体」组末尾、没有任何归属说明，
+                     看上去像智能体卡的附属；组名带上「人设」后它的位置就说得通了。 -->
+                <TextView
+                    android:id="@+id/tvAgentSectionHeader"
+                    style="@style/SettingsSectionHeader"
+                    android:text="@string/settings_section_agent" />
+
+                <TextView
+                    style="@style/SettingsSectionHint"
+                    android:text="@string/settings_section_agent_hint" />
+
+                <include
+                    android:id="@+id/cardAgent"
+                    layout="@layout/settings_card_agent" />
+
+                <!-- 人设档案集合（与运行模式预设解耦）：多份人设并存、单击切换生效 -->
+                <include layout="@layout/settings_card_persona" />
+
+                <!-- 连接与服务：微信 / Web 访问 -->
+                <TextView
+                    style="@style/SettingsSectionHeader"
+                    android:text="@string/settings_section_connect" />
+
+                <TextView
+                    style="@style/SettingsSectionHint"
+                    android:text="@string/settings_section_connect_hint" />
+
+                <include layout="@layout/settings_card_wechat" />
+                <include layout="@layout/settings_card_web" />
+
+                <!-- 数据：导入导出 + 恢复默认 -->
+                <TextView
+                    style="@style/SettingsSectionHeader"
+                    android:text="@string/settings_section_data" />
+
+                <TextView
+                    style="@style/SettingsSectionHint"
+                    android:text="@string/settings_section_data_hint" />
+
+                <include layout="@layout/settings_card_data" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>

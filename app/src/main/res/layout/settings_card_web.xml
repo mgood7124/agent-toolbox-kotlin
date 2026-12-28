@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 连接与服务 分组 · web
+     Web 服务 / HTTPS / 保活 / API 转发。
+
+     改造要点：本卡原先有四处「左标题+说明、右开关」的行，四处各写一遍
+     各不相同；还混着两处直接写死的中文（「后台保活」「停止」）。
+     现在统一走 SettingsRow / SettingsRowText / SettingsSwitch 三件套，
+     文案全部收进 strings.xml。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/SettingsCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_server_section_title" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_server_section_hint" />
+
+        <!-- 服务小节：端口 / HTTPS / 起停 -->
+        <TextView
+            style="@style/SettingsCardSubtitle"
+            android:layout_marginTop="16dp"
+            android:text="@string/settings_server_local_title" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/SettingsField"
+            android:hint="@string/settings_server_port_hint"
+            app:counterEnabled="false"
+            app:endIconMode="clear_text">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etServerPort"
+                style="@style/SettingsFieldInput"
+                android:inputType="number"
+                android:maxLength="5" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_server_port" />
+
+        <!-- HTTPS 开关：自签名证书，重启服务后生效 -->
+        <LinearLayout
+            style="@style/SettingsRow">
+
+            <LinearLayout
+                style="@style/SettingsRowText">
+
+                <TextView
+                    style="@style/SettingsStatus"
+                    android:text="@string/settings_server_https" />
+
+                <TextView
+                    android:id="@+id/tvHttpsHint"
+                    style="@style/SettingsHint"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/settings_server_https_desc" />
+            </LinearLayout>
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swServerHttps"
+                style="@style/SettingsSwitch" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRegenCert"
+            style="@style/SettingsButton"
+            android:text="@string/settings_server_https_regen" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/webServerGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            app:singleSelection="false"
+            app:selectionRequired="false">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStartWebServer"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_server_start" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStopWebServer"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_server_stop" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <TextView
+            android:id="@+id/tvServerStatus"
+            style="@style/SettingsStatus"
+            android:layout_marginTop="8dp"
+            android:textIsSelectable="true" />
+
+        <View style="@style/SettingsDivider" />
+
+        <!-- 保活：长任务 / 本地服务期间把进程抬到前台优先级，避免切后台被系统回收 -->
+        <LinearLayout
+            style="@style/SettingsRow">
+
+            <LinearLayout
+                style="@style/SettingsRowText">
+
+                <TextView
+                    style="@style/SettingsStatus"
+                    android:text="@string/settings_keep_alive_title" />
+
+                <TextView
+                    android:id="@+id/tvKeepAliveStatus"
+                    style="@style/SettingsHint"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/settings_keep_alive_hint" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStopKeepAlive"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_keep_alive_stop"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!--
+          聊天页常驻：**独立的行**，不要再嵌进上面那行里。
+
+          这里原先是被套在保活行的 LinearLayout 内部的（风格写成 SettingsRow，也就是
+          match_parent + minHeight 48dp 的横向容器）。横向容器里的 match_parent 会占满
+          整行宽度，而外层同级的 SettingsRowText 已经 layout_weight=1 抢走了全部剩余空间 ——
+          两者叠加的结果是这一行被挤成极窄的一条：标题和说明被压成三四行，
+          开关顶在最右边、中间留出一大片空白（用户反馈「留那么大的空白」就是这个）。
+
+          拆成同级行之后，两者各自 0dp + weight=1 分掉左侧宽度，开关自然贴着文字，
+          文字也能铺满整行、正常折行。
+        -->
+        <LinearLayout
+            style="@style/SettingsRow"
+            android:layout_marginTop="10dp">
+
+            <LinearLayout
+                style="@style/SettingsRowText">
+
+                <TextView
+                    style="@style/SettingsStatus"
+                    android:text="@string/settings_keep_chat_alive" />
+
+                <TextView
+                    style="@style/SettingsHint"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/settings_keep_chat_alive_hint" />
+            </LinearLayout>
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swKeepChatAlive"
+                style="@style/SettingsSwitch" />
+        </LinearLayout>
+
+        <View style="@style/SettingsDivider" />
+
+        <!-- API 转发（外部 /v1 调用）独立开关：与 Web 服务总开关解耦，默认关闭 -->
+        <LinearLayout
+            style="@style/SettingsRow">
+
+            <LinearLayout
+                style="@style/SettingsRowText">
+
+                <TextView
+                    style="@style/SettingsStatus"
+                    android:text="@string/settings_api_forward_title" />
+
+                <TextView
+                    style="@style/SettingsHint"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/settings_api_forward_desc" />
+            </LinearLayout>
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swApiForward"
+                style="@style/SettingsSwitch" />
+        </LinearLayout>
+
+        <!-- 对外暴露的模型名：外部客户端填 model 用的就是它，只读展示（值来自后端） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/SettingsStatus"
+                android:text="@string/settings_api_forward_model_title" />
+
+            <TextView
+                android:id="@+id/tvApiForwardModel"
+                style="@style/SettingsHint"
+                android:layout_marginTop="2dp"
+                android:textIsSelectable="true" />
+        </LinearLayout>
+
+        <!-- 默认归属会话：外部 /v1 请求未显式带 session_id 时用它 -->
+        <LinearLayout
+            android:id="@+id/rowApiForwardSession"
+            style="@style/SettingsRow"
+            android:layout_marginTop="8dp"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
+
+            <LinearLayout
+                style="@style/SettingsRowText">
+
+                <TextView
+                    style="@style/SettingsStatus"
+                    android:text="@string/settings_api_forward_session_title" />
+
+                <TextView
+                    android:id="@+id/tvApiForwardSession"
+                    style="@style/SettingsHint"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/settings_api_forward_session_none" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_api_forward_session_pick"
+                android:textColor="?attr/colorPrimary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

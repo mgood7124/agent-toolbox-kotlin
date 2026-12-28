@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LSPosed 推荐作用域：只勾官方 DeepSeek 客户端，避免模块注入无关进程。 -->
+    <string-array name="xposed_scope" translatable="false">
+        <item>com.deepseek.chat</item>
+    </string-array>
+    <string name="xposed_description" translatable="false">让 mcp 的工具调用能力直接在官方 DeepSeek App 内运行：读界面文本、解析工具调用、由 MCP 引擎执行后写回输入框，全链路遵守 Agent 运行参数。</string>
+</resources>

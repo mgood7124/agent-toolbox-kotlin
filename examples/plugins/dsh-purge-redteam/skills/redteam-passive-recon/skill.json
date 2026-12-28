@@ -1,0 +1,11 @@
+{
+  "name": "redteam-passive-recon",
+  "version": "1.0.0",
+  "description": "被动信息收集：不接触目标主机，仅使用公开数据源",
+  "author": "dsh-purge · MIT",
+  "minApp": "",
+  "requires": [],
+  "pipDependencies": [],
+  "aptDependencies": [],
+  "scripts": []
+}

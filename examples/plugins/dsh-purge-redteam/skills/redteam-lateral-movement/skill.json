@@ -1,0 +1,11 @@
+{
+  "name": "redteam-lateral-movement",
+  "version": "1.0.0",
+  "description": "内网横向与提权：Impacket 套件（PtH/PsExec/WMI/DCOM/Kerberos/凭据转储）+ enum4linux/smbclient 信息枚举",
+  "author": "dsh-purge · MIT",
+  "minApp": "",
+  "requires": [],
+  "pipDependencies": [],
+  "aptDependencies": [],
+  "scripts": []
+}

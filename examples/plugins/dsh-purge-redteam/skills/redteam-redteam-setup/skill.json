@@ -1,0 +1,11 @@
+{
+  "name": "redteam-redteam-setup",
+  "version": "1.0.0",
+  "description": "首次使用引导：引导提供 FOFA_KEY 与 VPS 登录方式、验证通道可用、给出降级口径（工具链由工具箱附件按需获取）",
+  "author": "dsh-purge · MIT",
+  "minApp": "",
+  "requires": [],
+  "pipDependencies": [],
+  "aptDependencies": [],
+  "scripts": []
+}

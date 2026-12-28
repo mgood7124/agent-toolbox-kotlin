@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 智能体 分组 · agent
+     限流重试 / 子 Agent 编排 / Xposed 通道三块，各自有小标题，逐条说明紧跟对应控件。
+
+     改造要点：本卡有 7 个数值输入框，原先每个都是「横向 LinearLayout + TextView(weight=1)
+     + TextInputLayout(84dp)」四行样板，宽度与行距各写一遍；现在统一走
+     SettingsRowLabel + SettingsRowInputLayout，只留结构。说明文字从卡片末尾的
+     「一坨」改成各自贴身，用户不用来回比对哪句在解释哪个框。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/SettingsCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_agent_section_title" />
+
+        <!-- ── 限流重试：失败重试的节奏 ── -->
+        <TextView
+            style="@style/SettingsCardSubtitle"
+            android:layout_marginTop="16dp"
+            android:text="@string/settings_rate_limit" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/SettingsRowLabel"
+                android:text="@string/settings_retry_max" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsRowInputLayout">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etRetryMax"
+                    style="@style/SettingsRowInput"
+                    android:text="3" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/SettingsRowLabel"
+                android:text="@string/settings_retry_interval" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsRowInputLayout">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etRetryInterval"
+                    style="@style/SettingsRowInput"
+                    android:inputType="numberDecimal"
+                    android:text="3" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/SettingsRowLabel"
+                android:text="@string/settings_llm_read_timeout" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsRowInputLayout">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etLlmReadTimeout"
+                    style="@style/SettingsRowInput"
+                    android:inputType="number"
+                    android:text="10" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_llm_read_timeout_hint" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/SettingsRowLabel"
+                android:text="@string/settings_task_interval" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsRowInputLayout">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etTaskInterval"
+                    style="@style/SettingsRowInput"
+                    android:inputType="numberDecimal"
+                    android:text="3" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
+        <!-- 说明单独成行、用 Hint 样式：写进标签里会把「任务执行间隔（秒）」折成两行，
+             左侧标签折行时右侧 84dp 输入框会被挤到第二行下面，看着像两个不相关的控件。 -->
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_task_interval_hint" />
+
+        <!-- 缓存写入下界：续聊发请求前补足「上一轮结束→现在」到动态档位的等待。
+             默认开（省 token / 保命中率）；关掉则续聊间隔只剩上面的任务执行间隔。 -->
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchCacheWriteGap"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/settings_cache_write_gap" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_cache_write_gap_hint" />
+
+        <View style="@style/SettingsDivider" />
+
+        <!-- ── 续聊上限与子 Agent 编排 ── -->
+        <TextView
+            style="@style/SettingsCardSubtitle"
+            android:text="@string/settings_agent_title" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/SettingsRowLabel"
+                android:text="@string/agent_max_rounds" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsRowInputLayout">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etAgentMaxRounds"
+                    style="@style/SettingsRowInput"
+                    android:text="8" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/SettingsRowLabel"
+                android:text="@string/agent_timeout" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsRowInputLayout">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etAgentTimeout"
+                    style="@style/SettingsRowInput"
+                    android:text="180" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchAgentParallel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/settings_agent_parallel" />
+
+        <TextView
+            android:id="@+id/tvTeamAutoTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/settings_team_auto_title"
+            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+        <TextView
+            android:id="@+id/tvTeamAutoSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_team_auto_summary"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?android:attr/textColorSecondary" />
+
+        <!-- 团队自动推进：开着团队的会话在空闲且有待办时自己接着干。默认关 —— 它是唯一会自己花 token 的功能。 -->
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchRouterPulse"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/settings_router_pulse" />
+
+        <!-- 主动找活：没待办也叫醒它去找事做（比「有待办才叫」更激进，默认关）。 -->
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchRouterAutoSeek"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/settings_router_auto_seek" />
+
+        <TextView
+            android:id="@+id/tvRouterAutoSeekHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_router_auto_seek_hint"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?android:attr/textColorSecondary" />
+
+        <TextView
+            android:id="@+id/tvRouterPulseHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_router_pulse_hint"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?android:attr/textColorSecondary" />
+
+        <!--
+          「现在到底会动哪几条」：开关是总闸，作用域跨会话，不把这行字摆出来，
+          用户就只能靠「事后哪条会话冒出新回复」去猜 —— 而那第一反应一定是「窜会话了」。
+          总闸关着时整行 GONE：不开就别提，提了反而像告警。 -->
+        <TextView
+            android:id="@+id/tvRouterPulseScope"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:visibility="gone"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?android:attr/textColorSecondary" />
+
+        <!-- 「现在就跑一次」：开关打开后要等一分钟才有第一次扫描，不给这个按钮
+             用户会以为开关没用。 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRouterPulseNow"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_router_pulse_now" />
+
+        <!-- 文件变动监视（事件驱动）：给一个目录，改了就叫醒开着团队的会话。默认空 = 关。
+             后端不支持派活时整块 GONE（见 SettingsFragment.teamCapable）。 -->
+        <LinearLayout
+            android:id="@+id/layoutCodeWatch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchCodeWatch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/settings_code_watch" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsRowInputLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="@string/settings_code_watch_path">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etCodeWatchPath"
+                    style="@style/SettingsRowInput"
+                    android:inputType="text" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCodeWatchApply"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/settings_code_watch_apply" />
+
+            <!-- 唤醒间隔：扫描一直在跑，这个值只决定「多久允许叫醒一次」。
+                 默认 20 分钟，用户可改（1..720）。 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/SettingsRowLabel"
+                    android:text="@string/settings_code_watch_interval" />
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/SettingsRowInputLayout">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etCodeWatchInterval"
+                        style="@style/SettingsRowInput"
+                        android:inputType="number" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/settings_code_watch_hint"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?android:attr/textColorSecondary" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_agent_parallel_summary" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/SettingsRowLabel"
+                android:text="@string/settings_agent_max_concurrent" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsRowInputLayout">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etAgentMaxConcurrent"
+                    style="@style/SettingsRowInput"
+                    android:inputType="number"
+                    android:text="4" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_agent_max_concurrent_summary" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/SettingsRowLabel"
+                android:text="@string/settings_agent_max_depth" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsRowInputLayout">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etAgentMaxDepth"
+                    style="@style/SettingsRowInput"
+                    android:inputType="number"
+                    android:text="1" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_agent_max_depth_summary" />
+
+        <View style="@style/SettingsDivider" />
+
+        <!-- ── Xposed 通道：官方 DeepSeek App 内的自动工具循环读的是同一份参数 ── -->
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchXposedChannel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xposed_channel_title" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="4dp"
+            android:text="@string/xposed_channel_summary" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

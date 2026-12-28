@@ -1,0 +1,8 @@
+{
+      "name": "provides-fs-demo",
+      "version": "1.0.0",
+      "description": "演示 provides：把所有文件路径映射到插件自己的 sandbox 目录",
+      "license": "MIT",
+      "dsh": {"bundle": {"patch": "./cordis.patch.yml"}}
+    }
+    

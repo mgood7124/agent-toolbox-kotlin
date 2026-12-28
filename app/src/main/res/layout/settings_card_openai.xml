@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 模型与后端 分组 · openai
+     仅在选中 OpenAI 兼容后端时显示（applyBackendVisibility 控制）。
+     语音配置原先也在这张卡里，但系统 TTS 朗读与 OpenAI 无关，已挪到 audio 卡。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/SettingsCard"
+    android:id="@+id/openai_config"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_openai_profiles" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_add_openai_profile"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/settings_add_profile" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/openai_profile_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:nestedScrollingEnabled="false" />
+
+        <View style="@style/SettingsDivider" />
+
+        <!-- AI 自动命名会话标题：默认开，用户手动命名的会话受 titleSource 保护 -->
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swAutoTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/settings_auto_title" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_auto_title_hint" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClearOpenAISessions"
+            style="@style/SettingsDangerButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/settings_clear_openai_sessions" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

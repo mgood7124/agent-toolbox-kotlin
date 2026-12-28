@@ -1,0 +1,11 @@
+{
+  "name": "redteam-cn-proxy-pool",
+  "version": "1.0.0",
+  "description": "国内免费 HTTP/SOCKS5 代理池：抓取、验活、按需轮换；只用命令级代理参数，绝不改动本机网络与代理配置",
+  "author": "dsh-purge · MIT",
+  "minApp": "",
+  "requires": [],
+  "pipDependencies": [],
+  "aptDependencies": [],
+  "scripts": []
+}

@@ -1,0 +1,11 @@
+{
+  "name": "redteam-chisel-tunnel",
+  "version": "1.0.0",
+  "description": "chisel 隧道：HTTP/WebSocket 封装的多路复用隧道，最易穿透出网限制与反向代理",
+  "author": "dsh-purge · MIT",
+  "minApp": "",
+  "requires": [],
+  "pipDependencies": [],
+  "aptDependencies": [],
+  "scripts": []
+}

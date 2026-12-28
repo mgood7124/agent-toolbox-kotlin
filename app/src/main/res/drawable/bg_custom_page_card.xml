@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+    <!--
+      自定义页面列表卡片。
+    
+      ⚠️ 这里原来写死的是 <solid #14FFFFFF> + <stroke #33FFFFFF> —— 那套值是**深色主题**
+      下的观感（半透明白叠在深底上得到一层浅灰），到了浅色主题就变成「白底上再画白色」：
+      卡片边界完全消失，只剩一团看不见的框，用户看到的就是「边框和字体不清晰」。
+    
+      改用主题属性后深浅色各走各的：
+        colorSurfaceContainerLow   卡片容器色（浅色 #FFFFFF / 深色 #241E31）
+        colorOutline               卡片描边（浅色 #9C8DBE / 深色 #7A6D99，均 ≥3:1）
+      两者在各自主题里都保证与页面底有明显明度差，卡片才「浮」得起来。
+    -->
+    <shape xmlns:android="http://schemas.android.com/apk/res/android"
+        android:shape="rectangle">
+        <corners android:radius="@dimen/shape_corner_large" />
+        <solid android:color="?attr/colorSurfaceContainerLow" />
+        <stroke
+            android:width="1dp"
+            android:color="?attr/colorOutline" />
+    </shape>
+    

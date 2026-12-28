@@ -1,0 +1,11 @@
+{
+  "name": "redteam-active-scan",
+  "version": "1.0.0",
+  "description": "主动端口与服务扫描（nmap/masscan），严格遵守授权范围",
+  "author": "dsh-purge · MIT",
+  "minApp": "",
+  "requires": [],
+  "pipDependencies": [],
+  "aptDependencies": [],
+  "scripts": []
+}

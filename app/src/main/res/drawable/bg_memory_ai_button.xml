@@ -1,0 +1,9 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <!-- 圆形底色：与 Material3 的 filled tonal 图标按钮同色系，但形状由这里决定，
+         不依赖按钮自身的圆角计算，配合 ImageButton + scaleType=center 保证图标严格居中。 -->
+    <solid android:color="?attr/colorSecondaryContainer" />
+    <size
+        android:width="48dp"
+        android:height="48dp" />
+</shape>

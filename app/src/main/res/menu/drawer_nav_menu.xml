@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 侧滑抽屉导航菜单。
+     结构：会话 / 待办 两个主入口 → 细线 → 会话列表区（由 MainActivity 动态填充历史会话）
+     → 细线 → 「更多」（工具 / 日志 / 设置，点开弹出二级菜单）。 -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/nav_session"
+            android:icon="@drawable/ic_session"
+            android:title="会话" />
+        <item
+            android:id="@+id/nav_todo"
+            android:icon="@drawable/ic_todo"
+            android:title="待办" />
+    </group>
+
+    <item android:title="更多">
+        <menu>
+            <group android:checkableBehavior="single">
+                <item
+                    android:id="@+id/nav_tools"
+                    android:icon="@drawable/ic_tools"
+                    android:title="工具" />
+                <item
+                    android:id="@+id/nav_log"
+                    android:icon="@drawable/ic_log"
+                    android:title="日志" />
+                <item
+                    android:id="@+id/nav_settings"
+                    android:icon="@drawable/ic_settings"
+                    android:title="设置" />
+            </group>
+        </menu>
+    </item>
+</menu>

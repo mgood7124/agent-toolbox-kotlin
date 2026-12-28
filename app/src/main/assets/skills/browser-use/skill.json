@@ -1,0 +1,601 @@
+{
+  "name": "browser-use",
+  "version": "3.1.0",
+  "description": "browser-use 1.0.8rc1 真跑在这台 Android（Debian PRoot/arm64，Chromium 159 + 原生 CDP）。agent 侧唯一的浏览器通道：导航/无障碍树定位/坐标点击/输入/按键/滚动/等待/JS/CDP/截图/正文/链接/搜索/标签/iframe/弹窗/下载/上传/录制。内置 no-sandbox Chromium 引导，绕开 PRoot 下 sandbox 崩溃。",
+  "author": "mcp",
+  "minApp": "",
+  "requires": [],
+  "pipDependencies": [],
+  "aptDependencies": [
+    "python3"
+  ],
+  "scripts": [
+    {
+      "name": "install_repo",
+      "description": "拉取 browser-use 源码到本地（环境安装的前置）。已存在则直接返回",
+      "entry": "scripts/install_repo.py",
+      "interpreter": "python3",
+      "timeout": 900,
+      "params": [
+        {
+          "name": "dest",
+          "type": "string",
+          "description": "目标目录，默认 /storage/emulated/0/Work/browser-use",
+          "required": false
+        },
+        {
+          "name": "ref",
+          "type": "string",
+          "description": "可选：分支/标签",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "install_env",
+      "description": "安装/修复运行环境：创建 venv、安装 browser-use 依赖、拉取 Playwright Chromium（约 600MB，耗时较长）。通常由 ensure 自动调用",
+      "entry": "scripts/install_env.py",
+      "interpreter": "python3",
+      "timeout": 1800,
+      "params": [
+        {
+          "name": "repo_path",
+          "type": "string",
+          "description": "browser-use 源码目录，默认 /storage/emulated/0/Work/browser-use",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "ensure",
+      "description": "确保浏览器就绪；缺环境时**自动安装**（venv/依赖/Chromium）再起 no-sandbox Chromium。幂等，出问题先跑它",
+      "entry": "scripts/ensure.py",
+      "interpreter": "python3",
+      "timeout": 1800,
+      "params": [
+        {
+          "name": "auto_install",
+          "type": "boolean",
+          "description": "缺环境时是否自动补装，默认 true",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "browser_use",
+      "description": "【看画面】启动/复用 browser-use 实时镜像服务并返回可嵌入地址。App 内嵌浏览器打开 embed_url 即看到真 Chromium 的实时画面（1 秒/帧，含当前页标题与最近一次 agent 动作）",
+      "entry": "scripts/browser_use.py",
+      "interpreter": "python3",
+      "timeout": 180,
+      "params": [
+        {
+          "name": "port",
+          "type": "integer",
+          "description": "镜像服务端口，默认 9433",
+          "required": false
+        },
+        {
+          "name": "target_url",
+          "type": "string",
+          "description": "可选：先把浏览器导航到该网址再开镜像",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "镜像页标题，默认 browser-use live",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "open",
+      "description": "打开网址并等加载完成，返回 URL/标题/视口/滚动位置",
+      "entry": "scripts/open.py",
+      "interpreter": "python3",
+      "timeout": 180,
+      "params": [
+        {
+          "name": "url",
+          "type": "string",
+          "description": "要打开的网址",
+          "required": true
+        },
+        {
+          "name": "reuse",
+          "type": "boolean",
+          "description": "true=当前标签内跳转；false(默认)=新标签",
+          "required": false
+        },
+        {
+          "name": "timeout_seconds",
+          "type": "integer",
+          "description": "命令超时秒数，默认 120",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "page_info",
+      "description": "一帧返回页面信息 + 标签列表（page_info/current_tab/list_tabs）",
+      "entry": "scripts/page_info.py",
+      "interpreter": "python3",
+      "timeout": 120,
+      "params": []
+    },
+    {
+      "name": "ax_tree",
+      "description": "无障碍树（上游首选定位）：role/name/backendDOMNodeId/中心坐标",
+      "entry": "scripts/ax_tree.py",
+      "interpreter": "python3",
+      "timeout": 180,
+      "params": [
+        {
+          "name": "role",
+          "type": "string",
+          "description": "只保留该 role（button/link/textbox…），留空=所有带名字节点",
+          "required": false
+        },
+        {
+          "name": "max",
+          "type": "integer",
+          "description": "最多条数，默认 60",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "click",
+      "description": "点击：CSS 选择器 → 无障碍树按文本/角色匹配 → 坐标点击（穿透 iframe/shadow）",
+      "entry": "scripts/click.py",
+      "interpreter": "python3",
+      "timeout": 180,
+      "params": [
+        {
+          "name": "target",
+          "type": "string",
+          "description": "CSS 选择器或可见文本，如 '发送' / 'button.submit'",
+          "required": true
+        },
+        {
+          "name": "exact",
+          "type": "boolean",
+          "description": "true=文本完全相等，默认包含匹配",
+          "required": false
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "description": "限定 AX role，如 button / link",
+          "required": false
+        },
+        {
+          "name": "timeout_seconds",
+          "type": "integer",
+          "description": "命令超时秒数，默认 120",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "mouse",
+      "description": "按视口坐标点击（CDP 合成点击，穿透 iframe/shadow）",
+      "entry": "scripts/mouse.py",
+      "interpreter": "python3",
+      "timeout": 120,
+      "params": [
+        {
+          "name": "x",
+          "type": "string",
+          "description": "视口 X 坐标",
+          "required": true
+        },
+        {
+          "name": "y",
+          "type": "string",
+          "description": "视口 Y 坐标",
+          "required": true
+        },
+        {
+          "name": "verify",
+          "type": "boolean",
+          "description": "点完是否回读页面状态，默认 false",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "type",
+      "description": "输入文本（fill_input，失败回退 type_text），可选回车，回读 value 验证",
+      "entry": "scripts/type.py",
+      "interpreter": "python3",
+      "timeout": 180,
+      "params": [
+        {
+          "name": "selector",
+          "type": "string",
+          "description": "输入框 CSS 选择器",
+          "required": true
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "要写入的文本",
+          "required": true
+        },
+        {
+          "name": "submit",
+          "type": "boolean",
+          "description": "写完后按 Enter，默认 false",
+          "required": false
+        },
+        {
+          "name": "timeout_seconds",
+          "type": "integer",
+          "description": "命令超时秒数，默认 120",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "press_key",
+      "description": "按键（press_key），支持连按",
+      "entry": "scripts/press_key.py",
+      "interpreter": "python3",
+      "timeout": 120,
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "description": "键名：Enter / Escape / ArrowDown / Tab…",
+          "required": true
+        },
+        {
+          "name": "times",
+          "type": "integer",
+          "description": "按几次，默认 1",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "scroll",
+      "description": "滚动（scroll(x, y)）",
+      "entry": "scripts/scroll.py",
+      "interpreter": "python3",
+      "timeout": 120,
+      "params": [
+        {
+          "name": "dx",
+          "type": "integer",
+          "description": "水平位移，默认 0",
+          "required": false
+        },
+        {
+          "name": "dy",
+          "type": "integer",
+          "description": "垂直位移，默认 600（正数向下）",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "wait",
+      "description": "等待：load / selector / gone / text / network_idle / timeout",
+      "entry": "scripts/wait.py",
+      "interpreter": "python3",
+      "timeout": 240,
+      "params": [
+        {
+          "name": "mode",
+          "type": "string",
+          "description": "load(默认)/selector/gone/text/network_idle/timeout",
+          "required": false
+        },
+        {
+          "name": "arg",
+          "type": "string",
+          "description": "selector 或要出现的文本",
+          "required": false
+        },
+        {
+          "name": "timeout_seconds",
+          "type": "string",
+          "description": "最长等待秒数，默认 15",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "js",
+      "description": "页面执行 JS 表达式并返回结果（异步函数会自动 await）",
+      "entry": "scripts/js.py",
+      "interpreter": "python3",
+      "timeout": 180,
+      "params": [
+        {
+          "name": "code",
+          "type": "string",
+          "description": "JS 表达式或 IIFE",
+          "required": true
+        },
+        {
+          "name": "timeout",
+          "type": "integer",
+          "description": "超时秒数，默认 120",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "cdp",
+      "description": "原生 CDP 调用：cdp('Domain.method', **params)，返回 JSON",
+      "entry": "scripts/cdp.py",
+      "interpreter": "python3",
+      "timeout": 180,
+      "params": [
+        {
+          "name": "method",
+          "type": "string",
+          "description": "如 DOM.getDocument / Page.captureScreenshot",
+          "required": true
+        },
+        {
+          "name": "params_json",
+          "type": "string",
+          "description": "参数对象 JSON 字符串，如 {\"depth\":2}",
+          "required": false
+        },
+        {
+          "name": "timeout",
+          "type": "integer",
+          "description": "超时秒数，默认 120",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "screenshot",
+      "description": "截图当前页并复制到可读路径（默认 Work/browser-use-shot.png）",
+      "entry": "scripts/screenshot.py",
+      "interpreter": "python3",
+      "timeout": 180,
+      "params": [
+        {
+          "name": "output",
+          "type": "string",
+          "description": "输出 PNG 路径",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "text",
+      "description": "提取正文纯文本，可选 selector 限定区域",
+      "entry": "scripts/text.py",
+      "interpreter": "python3",
+      "timeout": 180,
+      "params": [
+        {
+          "name": "selector",
+          "type": "string",
+          "description": "限定区域选择器，留空取 body",
+          "required": false
+        },
+        {
+          "name": "max_chars",
+          "type": "integer",
+          "description": "最多字符数，默认 8000",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "links",
+      "description": "列出页面链接（标题 + href），可按文本/域名过滤",
+      "entry": "scripts/links.py",
+      "interpreter": "python3",
+      "timeout": 180,
+      "params": [
+        {
+          "name": "filter",
+          "type": "string",
+          "description": "过滤词（匹配标题或 href）",
+          "required": false
+        },
+        {
+          "name": "max",
+          "type": "integer",
+          "description": "最多条数，默认 60",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "search",
+      "description": "网页搜索（对齐 search()）：真实浏览器打开搜索引擎抓结果",
+      "entry": "scripts/search.py",
+      "interpreter": "python3",
+      "timeout": 240,
+      "params": [
+        {
+          "name": "query",
+          "type": "string",
+          "description": "搜索关键词",
+          "required": true
+        },
+        {
+          "name": "engine",
+          "type": "string",
+          "description": "bing(默认)/duckduckgo/google/baidu",
+          "required": false
+        },
+        {
+          "name": "max_results",
+          "type": "integer",
+          "description": "最多条数，默认 8",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "tabs",
+      "description": "标签页：list / new / switch / close / activate / ensure",
+      "entry": "scripts/tabs.py",
+      "interpreter": "python3",
+      "timeout": 150,
+      "params": [
+        {
+          "name": "action",
+          "type": "string",
+          "description": "list(默认)/new/switch/close/activate/ensure",
+          "required": false
+        },
+        {
+          "name": "target",
+          "type": "string",
+          "description": "switch/close/activate 的目标（编号或 URL 片段）",
+          "required": false
+        },
+        {
+          "name": "url",
+          "type": "string",
+          "description": "action=new 时打开的网址",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "frame",
+      "description": "iframe：list 列表 / target 切进指定 iframe",
+      "entry": "scripts/frame.py",
+      "interpreter": "python3",
+      "timeout": 150,
+      "params": [
+        {
+          "name": "action",
+          "type": "string",
+          "description": "list(默认)/target",
+          "required": false
+        },
+        {
+          "name": "target",
+          "type": "string",
+          "description": "iframe 的 URL 片段或选择器",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "dialog",
+      "description": "JS 弹窗：list 最近事件 / accept / dismiss",
+      "entry": "scripts/dialog.py",
+      "interpreter": "python3",
+      "timeout": 120,
+      "params": [
+        {
+          "name": "action",
+          "type": "string",
+          "description": "list(默认)/accept/dismiss",
+          "required": false
+        },
+        {
+          "name": "prompt_text",
+          "type": "string",
+          "description": "accept 时给 prompt 填写的内容",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "download",
+      "description": "下载：list 已下载 / url 直接抓取 / click 触发页面下载",
+      "entry": "scripts/download.py",
+      "interpreter": "python3",
+      "timeout": 240,
+      "params": [
+        {
+          "name": "action",
+          "type": "string",
+          "description": "list(默认)/url/click",
+          "required": false
+        },
+        {
+          "name": "arg",
+          "type": "string",
+          "description": "url 或 触发下载的 CSS 选择器",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "upload",
+      "description": "文件上传：CDP DOM.setFileInputFiles",
+      "entry": "scripts/upload.py",
+      "interpreter": "python3",
+      "timeout": 150,
+      "params": [
+        {
+          "name": "selector",
+          "type": "string",
+          "description": "<input type=file> 的选择器",
+          "required": true
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "description": "设备上文件的绝对路径",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "recording",
+      "description": "录制：start / stop / status",
+      "entry": "scripts/recording.py",
+      "interpreter": "python3",
+      "timeout": 150,
+      "params": [
+        {
+          "name": "action",
+          "type": "string",
+          "description": "start/stop/status",
+          "required": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "description": "录制名",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "录制标题",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "exec",
+      "description": "逃生门：执行任意 browser-use CLI Python（helpers 已预导入）",
+      "entry": "scripts/exec.py",
+      "interpreter": "python3",
+      "timeout": 300,
+      "params": [
+        {
+          "name": "code",
+          "type": "string",
+          "description": "Python 代码，如 print(page_info())",
+          "required": true
+        },
+        {
+          "name": "timeout",
+          "type": "integer",
+          "description": "超时秒数，默认 180",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

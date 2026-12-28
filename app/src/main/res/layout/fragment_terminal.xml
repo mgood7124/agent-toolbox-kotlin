@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  终端页。视觉规则（全部走 ?attr 主题属性，深浅色自动跟随，无需 values-night 副本）：
+   - 页面底：colorSurface
+   - 顶栏：与其它原生子页一致（MaterialToolbar + [返回]）
+   - 输出区：16dp 圆角卡片，surfaceContainerLow + outlineVariant 描边（凹陷面板）
+   - 输入行：整行一个胶囊（28dp 圆角），surfaceContainerHigh；执行按钮嵌在胶囊**内部**
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/terminalToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:title="终端">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTerminalBack"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_gravity="start|center_vertical"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="[返回]"
+            android:textSize="14sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTerminalClear"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_gravity="end|center_vertical"
+            android:layout_marginEnd="4dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="清屏"
+            android:textSize="12sp" />
+    </com.google.android.material.appbar.MaterialToolbar>
+
+    <!-- 后端状态：一行小字，弱化显示 -->
+    <TextView
+        android:id="@+id/tvTerminalStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="8dp"
+        android:textSize="11sp"
+        android:alpha="0.6"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:text="" />
+
+    <!-- 输出区：圆角卡片，可选中复制，自动滚到底 -->
+    <ScrollView
+        android:id="@+id/svTerminalOutput"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_terminal_output"
+        android:clipToOutline="true"
+        android:fillViewport="true"
+        android:scrollbarStyle="insideOverlay">
+
+        <TextView
+            android:id="@+id/tvTerminalOutput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="14dp"
+            android:textSize="12sp"
+            android:lineSpacingExtra="2dp"
+            android:textIsSelectable="true"
+            android:fontFamily="monospace"
+            android:textColor="?attr/colorOnSurface"
+            android:text="" />
+    </ScrollView>
+
+    <!-- 输入行：整行一个胶囊，执行按钮嵌在胶囊内部右侧 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_terminal_input_pill"
+        android:gravity="center_vertical"
+        android:minHeight="56dp"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+
+        <EditText
+            android:id="@+id/etTerminalInput"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@null"
+            android:fontFamily="monospace"
+            android:hint="输入命令…"
+            android:imeOptions="actionGo|flagNoExtractUi"
+            android:inputType="textNoSuggestions|textVisiblePassword"
+            android:maxLines="3"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHint="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp" />
+
+        <!-- 执行按钮：48dp 圆形，嵌在胶囊右端 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTerminalRun"
+            style="@style/Widget.Material3.Button.IconButton.Filled"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="执行"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            app:icon="@drawable/ic_terminal_send"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="22dp" />
+    </LinearLayout>
+
+</LinearLayout>

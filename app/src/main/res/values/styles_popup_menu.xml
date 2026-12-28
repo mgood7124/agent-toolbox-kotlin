@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+    <resources>
+        <style name="PremiumPopupMenu" parent="Widget.Material3.PopupMenu">
+            <item name="android:popupBackground">@drawable/bg_popup_menu_card</item>
+            <item name="android:itemTextAppearance">@style/PremiumPopupMenuItemText</item>
+            <item name="android:itemBackground">@drawable/bg_popup_menu_item</item>
+            <item name="android:divider">@null</item>
+            <item name="android:paddingStart">4dp</item>
+            <item name="android:paddingEnd">4dp</item>
+            <item name="android:minWidth">176dp</item>
+        </style>
+        <style name="PremiumPopupMenuItemText" parent="TextAppearance.Material3.BodyLarge">
+            <item name="android:textColor">?attr/colorOnSurface</item>
+            <item name="android:textSize">14sp</item>
+            <item name="android:textStyle">normal</item>
+        </style>
+
+        <!--
+          「扩展」毛玻璃菜单的 Dialog 主题（见 ExtensionMenu.kt）。
+
+          关键点：
+           · windowIsFloating=false + 全屏布局：窗口必须铺满整屏，窗口级模糊才会盖住整个屏幕，
+             卡片周围才不会出现"一圈没被模糊的直角边"。卡片位置由代码按锚点算。
+           · windowIsTranslucent=true：不透明的窗口做背景模糊是看不到效果的（模糊层在窗口后面）。
+           · backgroundDimEnabled=false：不要系统的变暗遮罩——那是"弹窗"语汇，不是"玻璃"，
+             加了以后背后的内容被压灰，毛玻璃的通透感也没了。
+           · 进出场只做淡入淡出：整窗缩放会连背景一起缩，看起来像"整屏在动"；卡片的轻微
+             放大动画由 ExtensionMenu 在卡片自身上播。
+        -->
+        <style name="Theme.mcp.GlassMenu" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+            <item name="android:windowIsFloating">false</item>
+            <item name="android:windowIsTranslucent">true</item>
+            <item name="android:windowBackground">@android:color/transparent</item>
+            <item name="android:backgroundDimEnabled">false</item>
+            <item name="android:windowNoTitle">true</item>
+            <item name="android:windowContentOverlay">@null</item>
+            <item name="android:windowAnimationStyle">@style/Animation.mcp.GlassMenu</item>
+        </style>
+        <style name="Animation" />
+        <style name="Animation.mcp" parent="Animation" />
+        <style name="Animation.mcp.GlassMenu" parent="Animation.mcp">
+            <item name="android:windowEnterAnimation">@android:anim/fade_in</item>
+            <item name="android:windowExitAnimation">@android:anim/fade_out</item>
+        </style>
+    </resources>

@@ -1,0 +1,36 @@
+<resources>
+
+    <!-- ========== 终端页形状 ========== -->
+    <!-- 胶囊输入框：Material3 的 OutlinedBox 默认只有 4dp 圆角，这里用 overlay 把四角
+         拉到 50%（= 高度一半），得到真正的胶囊形态。所有尺寸都走 ?attr 主题色，
+         深浅色切换自动跟随，不需要 values-night 副本。 -->
+    <style name="ShapeAppearance.Terminal.Pill" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- 输出区卡片：16dp 圆角，比胶囊收敛，避免整页全是圆球 -->
+    <style name="ShapeAppearance.Terminal.Card" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+
+    <!-- 胶囊输入框本体：外描边用主题 outline，容器色用 surfaceContainerHighest，
+         保证在浅色/深色下都有一层柔和的「凹槽」感，而不是死板的纯白/纯黑。 -->
+    <style name="Widget.Terminal.PillInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">28dp</item>
+        <item name="boxCornerRadiusTopEnd">28dp</item>
+        <item name="boxCornerRadiusBottomStart">28dp</item>
+        <item name="boxCornerRadiusBottomEnd">28dp</item>
+        <item name="boxStrokeColor">?attr/colorPrimary</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="hintEnabled">false</item>
+        <item name="android:background">@null</item>
+    </style>
+
+    <!-- 输出区容器：圆角卡片 + 主题容器色 -->
+    <style name="Widget.Terminal.OutputCard" parent="">
+        <item name="android:background">@drawable/bg_terminal_output</item>
+    </style>
+
+</resources>

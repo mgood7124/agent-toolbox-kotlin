@@ -1,0 +1,499 @@
+<resources>
+    <string name="app_name">mcp</string>
+
+    <!-- 会话页：DeepSeek 客户端外壳 -->
+
+    <string name="session_login_title">登录 DeepSeek</string>
+    <string name="session_hint_mobile">手机号</string>
+    <string name="session_hint_password">密码</string>
+    <string name="session_hint_device_id">device_id（选填，风控兜底）</string>
+    <string name="session_device_id_help">留空则用本地生成（可能被风控拒绝）；可填抓包得到的真实 device_id。</string>
+    <string name="session_btn_login">登录 / 获取 Token</string>
+    <string name="session_status_not_logged">未登录，请先登录以获取会话 Token</string>
+    <string name="session_status_logging_in">登录中…</string>
+    <string name="session_login_fail">登录失败：%1$s</string>
+    <string name="session_login_risk">登录被风控拦截（RISK_DEVICE_DETECTED）。请在 device_id 输入框填入抓包得到的真实值后重试。</string>
+    <string name="session_list_empty">暂无会话，点右下角 + 新建</string>
+    <string name="session_loading">加载中…</string>
+    <string name="session_new_chat">新建会话</string>
+    <string name="session_window_title_default">新会话</string>
+    <string name="session_window_placeholder">开始对话吧～\n输入消息并发送，将自动完成 PoW 并流式接收回复。</string>
+    <string name="session_input_hint">输入消息…</string>
+    <string name="session_btn_send">发送</string>
+    <string name="session_toggle_think">深度思考</string>
+    <string name="session_toggle_search">联网搜索</string>
+    <string name="session_pow_status">算力校验中… %1$d%%</string>
+    <string name="session_back">返回</string>
+    <string name="session_new_chat_desc">新建会话</string>
+    <string name="session_refresh_desc">刷新会话列表</string>
+    <string name="session_browser_desc">内嵌浏览器</string>
+    <string name="session_time_unknown">时间未知</string>
+
+    <!-- 日志页：全局日志总线视图 -->
+    <string name="log_title">日志</string>
+    <string name="log_clear">清空</string>
+    <string name="log_empty">暂无日志</string>
+    <string name="log_autoscroll">自动滚动</string>
+    <string name="log_copy_all">复制全部</string>
+    <string name="log_copied">已复制 %1$d 条日志</string>
+    <string name="log_copy_empty">暂无可复制的日志</string>
+
+    <!-- 设置页：网页版聊天 -->
+    <string name="settings_web_chat_title">使用网页版聊天</string>
+    <string name="settings_web_chat_on">网页版</string>
+    <string name="settings_web_chat_off">原生</string>
+
+    <!-- 设置页：Tab 与外观主题 -->
+    <string name="settings_tab_theme">主题设置</string>
+    <string name="settings_tab_app">软件设置</string>
+    <string name="settings_theme_title">外观主题</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_reset">恢复默认外观与 LLM 设置</string>
+    <string name="nav_mode_title">导航方式</string>
+    <string name="nav_mode_drawer">侧滑抽屉</string>
+    <string name="nav_mode_bottom">底部导航栏</string>
+    <string name="nav_mode_hint">底部导航栏为默认：五页一屏直达。侧滑抽屉更贴近聊天软件，会话列表在抽屉里。</string>
+    <string name="drawer_open_desc">打开导航菜单</string>
+    <string name="drawer_more">更多</string>
+    <string name="drawer_sessions_header">历史会话</string>
+    <!-- 归档区标题：压缩/轮换封存的旧对话、手动归档的会话都在这里（默认折叠） -->
+    <string name="drawer_archive_header">归档会话</string>
+    <string name="settings_agent_section_title">Agent 运行参数</string>
+    <string name="settings_data_section_title">备份与清空</string>
+    <string name="settings_appearance_section_title">主题与布局</string>
+
+    <!-- 设置页分组标题。原先所有设置平铺在一个长滚动页里，没有任何分组线索，
+         只能从头滚到尾找设置项；现按语义分组，组间加小标题。
+         分组顺序按「改动频率」排：外观 → 执行环境 → 模型 → 请求行为 → 智能体
+          → 对外服务 → 数据。
+
+         每组标题下都跟一句 settings_section_*_hint（组说明）：只有四个字的标题
+         回答不了「这组管什么」，而这一句正好能在不点开卡片的情况下让人判断
+         「我要改的东西在不在这一组」。 -->
+    <string name="settings_section_general">外观与交互</string>
+    <string name="settings_section_general_hint">主题、导航方式、气泡朗读——只影响你怎么看和怎么点，不改模型行为。</string>
+    <string name="settings_section_runtime">执行环境</string>
+    <string name="settings_section_runtime_hint">跑命令、脚本和本地工具的 Linux 环境（PRoot / 原生 chroot）。装不上依赖时先看这里。</string>
+    <string name="settings_section_model">模型与后端</string>
+    <string name="settings_section_model_hint">先选后端；其下的卡片按所选后端只显示它自己的参数，看不到的就是用不上。</string>
+    <string name="settings_section_request">请求与工具</string>
+    <string name="settings_section_request_hint">不改变模型能力、只改变「请求怎么发、工具走哪个分支」的一组开关：去重与协议形态、联网搜索与抓取、语音合成。</string>
+    <string name="settings_section_agent">智能体与人设</string>
+    <string name="settings_section_agent_hint">续聊上限、重试与子 Agent 编排，以及决定助手说话方式的人设提示词。</string>
+    <string name="settings_section_connect">连接与服务</string>
+    <string name="settings_section_connect_hint">把手机上的这台 Agent 暴露给别的入口：微信、浏览器与局域网 HTTP 服务。</string>
+    <string name="settings_section_data">数据</string>
+    <string name="settings_section_data_hint">会话数据的备份、导入导出与清空。清空不可撤销，动手前先备份。</string>
+
+    <!-- 「请求与工具」组：与后端选择无关的请求行为开关。原先它们混在模型大卡里，
+         且说明文字与所属开关隔了整屏，等于没写。 -->
+    <string name="settings_request_section_title">工具调用协议</string>
+    <string name="settings_tool_dedup_on">同一工具调用只执行一次</string>
+
+    <!-- 后端专属配置卡的标题。原先 DeepSeek 那张把中文标题硬编码在布局里，
+         翻译与统一字体都无从下手。 -->
+    <string name="settings_deepseek_section_title">DeepSeek 逆向协议</string>
+    <string name="settings_deepseek_context_title">上下文窗口与最大输入</string>
+    <string name="settings_deepseek_context_hint">设置后启用 Token 看板监控；接近阈值时自动摘要并新建服务端会话延续上下文。留 0 则不监控。</string>
+    <string name="settings_deepseek_hint_context_window">上下文窗口 (tokens)</string>
+    <string name="settings_deepseek_hint_max_input">最大输入 (tokens)</string>
+
+    <!-- 语音单独立卡：原先它挂在 OpenAI 档案卡片里，但「用系统 TTS 朗读气泡」
+         与 OpenAI 无关（见 ChatBridge.speak），挂在档案卡下等于让 DeepSeek 用户
+         找不到这个开关。 -->
+    <string name="settings_audio_section_title">语音合成</string>
+    <!-- 卡片内三个小节（对齐 agent 卡：SettingsCardSubtitle + SettingsDivider）。 -->
+    <string name="settings_audio_group_output">输出方式</string>
+    <string name="settings_audio_group_cloud">云端接口</string>
+    <string name="settings_audio_group_params">音色与参数</string>
+    <!-- 端点一句话：说明「填哪儿 = 走哪条协议」，替代原来埋在底部的那段长解释。 -->
+    <string name="settings_audio_endpoint_short">填 DeepSeek 走原生 TTS，填 MiMo 走 chat 方言，填其它任意地址走标准 OpenAI /v1/audio/speech。留空 = DeepSeek 原生。</string>
+    <!-- 音色：按当前协议动态列出白名单，不再把所有协议的音色塞进一个标签。 -->
+    <string name="settings_audio_voice_whitelist">音色（可用：%1$s · 留空 = %2$s）</string>
+    <string name="settings_audio_voice_free">音色（当前协议不设白名单 · 留空 = %1$s）</string>
+    <string name="settings_audio_model_mimo">模型名（MiMo 必填，例如 mimo-v2.5-tts）</string>
+    <string name="settings_audio_model_openai">模型名（OpenAI 系留空 = tts-1）</string>
+    <string name="settings_audio_style_mimo">风格指令（作为 user 消息发给 MiMo，例如「温柔 语速偏慢」）</string>
+    <string name="settings_audio_filter_markdown">朗读前去除 Markdown 标记</string>
+    <string name="settings_audio_tts_switch">气泡朗读（文字转语音）</string>
+    <string name="settings_audio_tts_switch_desc">点消息气泡上的朗读按钮时把文字合成语音播放</string>
+    <string name="settings_audio_system_switch_desc">不联网、不计费；音色由系统 TTS 引擎决定，下面的接口与参数都不生效</string>
+    <string name="settings_audio_off_badge">朗读未开启</string>
+    <string name="settings_audio_off_desc">打开上面的「气泡朗读」后，这里才会出现端点、Key 与音色设置。</string>
+    <string name="settings_audio_system_switch">改用系统离线 TTS</string>
+
+    <!-- 推进模式 -->
+    <string name="push_now">推进处理</string>
+    <string name="push_task_count">待推进 %1$d 个任务</string>
+    <string name="push_none">暂无待处理任务</string>
+    <string name="push_sent">已推送 %1$d 个任务到聊天，等待 LLM 处理…</string>
+
+    <!-- 多 Agent 设置（主会话 + 子会话共用，所有后端生效） -->
+    <string name="agent_settings_title">续聊上限与子 Agent 编排</string>
+    <string name="agent_max_rounds">最大续聊轮数</string>
+    <string name="agent_max_rounds_desc">子 Agent 自动续聊的最大轮数（所有后端生效）。主会话工具续聊不设上限，由你点「停止」结束</string>
+    <string name="agent_timeout">超时时间（秒）</string>
+    <string name="agent_timeout_desc">子 Agent 空闲超时（秒）：仅在子 Agent 连续输出正文且未调用任何工具时累计，正在执行工具不计时；只约束子 Agent，不作用主会话</string>
+    <string name="agent_parallel_title">Agent 并行</string>
+    <string name="agent_parallel_summary">开启后多个子 Agent 任务并发执行（更快）；关闭则同一时刻只执行第一个，其余回报开关状态并跳过</string>
+
+    <!-- 根证书 / 网络安全 -->
+    <string name="settings_cert_title">根证书 (CA)</string>
+    <string name="settings_trust_all_title">信任所有证书（跳过校验）</string>
+    <string name="settings_trust_all_summary">开启后 app 信任任意 HTTPS 证书（含自签名/局域网），无需安装证书即可连后端；仅建议在可信网络使用</string>
+    <string name="settings_cert_hint">开启「信任所有证书」后，app 信任任意 HTTPS 证书（自签名 / 局域网 / 过期均放行），开箱即连后端，无需任何证书操作。</string>
+    <string name="session_generating">生成中…</string>
+    <string name="settings_prout_title">Debian 沙箱</string>
+        <string name="settings_prout_env_title">环境</string>
+        <string name="settings_prout_mode_title">运行模式</string>
+    <string name="settings_prout_status">状态：未安装</string>
+    <string name="settings_prout_install">安装 Debian 执行环境</string>
+    <string name="settings_prout_hint">完整 Debian Linux 用户态（bash/apt）。已 Root 且开启下方「root 模式」时，run_bash 以原生 chroot 零损耗运行；未 Root 时退回 PRoot 沙箱。首次工具调用会自动解压。安装与运行日志见日志页（PROOT 标签）。</string>
+    <string name="settings_prout_root">原生 chroot（root 模式，需物理机已 root，使用系统 su）</string>
+    <string name="settings_prout_root_allow_all">允许所有 root 命令（run_root 将不再逐次弹窗确认）</string>
+    <string name="settings_llm_backend">LLM 后端</string>
+    <string name="settings_llm_backend_hint">四种后端二选一即可：云端 API 接 DeepSeek / OpenAI 兼容服务，Web 自动化驱动网页版，本地引擎把模型放进手机离线跑。下面只显示所选后端的参数。</string>
+    <string name="settings_backend_deepseek">DeepSeek 逆向</string>
+    <string name="settings_backend_openai">OpenAI 兼容</string>
+    <string name="settings_backend_webauto">Web 自动化</string>
+        <string name="settings_backend_litert">本地模型</string>
+    <string name="settings_backend_mnn">MNN 本地</string>
+    <string name="settings_local_engine">推理引擎</string>
+    <string name="settings_local_engine_hint">模型文件放在手机里，不联网也能跑。LiteRT / MNN 二选一，与上面选的云端后端互不影响。</string>
+    <string name="settings_local_engine_litert">LiteRT (.litertlm)</string>
+    <string name="settings_local_engine_mnn">MNN (.mnn)</string>
+    <string name="settings_mnn_model_dir">模型目录</string>
+    <string name="settings_mnn_model_hint">含 config.json 的 .mnn 模型目录绝对路径（留空表示未配置）</string>
+    <string name="settings_mnn_threads">推理线程数</string>
+    <string name="settings_mnn_max_output">单轮最大生成（token）</string>
+    <string name="setup_backend_mnn">MNN 本地模型</string>
+    <string name="setup_backend_mnn_desc">阿里 MNN-LLM 引擎，.mnn 格式模型，离线推理</string>
+        <string name="settings_litert_model">模型文件</string>
+        <string name="settings_litert_model_hint">.litertlm 模型路径（留空表示未导入）</string>
+        <string name="settings_litert_backend">算力档位</string>
+        <string name="settings_litert_temp">采样温度</string>
+    <string name="settings_litert_max_tokens">上下文窗口（token）</string>
+    <string name="settings_tool_dedup">工具调用去重</string>
+
+    <string name="settings_protocol_style">工具调用协议风格</string>
+    <string name="settings_protocol_follow">跟随预设</string>
+    <string name="settings_protocol_line">中文四行</string>
+    <string name="settings_protocol_xml">XML</string>
+    <string name="settings_protocol_json">JSON</string>
+    <string name="settings_protocol_hint">仅对 DeepSeek 逆向 / Web 自动化后端生效（它们用文本协议）。OpenAI 兼容与本地模型走原生 function calling，不受影响。三套格式解析层都认，本设置只决定提示词教模型用哪套：中文四行把全部参数写进「数据」标签下的一个 JSON 对象、XML 标签间原样、JSON 按 JSON 规则转义。</string>
+
+    <!-- 自定义人设：系统提示词 / Agent.md -->
+    <string name="settings_custom_prompt_title">自定义人设</string>
+    <string name="settings_custom_prompt_hint">留空即使用内置模板，文本原样写入 system（保留缩进与换行）。除「系统提示词」「Agent.md」外，还可自定义「调用方式」「工具列表形式」与「工具解析器」三段——留空则回落内置；填写则整体替换对应段或启用自定义解析规则。极简模式只使用「系统提示词」，不注入其余段；已开始的会话需新建或重新生成才会用上新文本。</string>
+    <string name="settings_custom_system_prompt">系统提示词</string>
+    <string name="settings_custom_system_prompt_hint">替换 system_prompt.txt，可用 {{WORKSPACE_DIR}} 占位符</string>
+    <string name="settings_custom_agent_md">Agent.md（身份段）</string>
+    <string name="settings_custom_agent_md_hint">替换 Agent.md；完整模式生效，极简模式不注入</string>
+    <string name="settings_custom_prompt_reset">清空并恢复内置模板</string>
+    <string name="settings_custom_call_style">调用方式</string>
+    <string name="settings_custom_call_style_hint">工具调用格式说明，原样写入 system 的「协议指南」段。留空则按上方「协议风格」自动生成；填写则整体替换。需与下方「工具列表形式」口径一致，例如中文四行协议下参数应写进「数据」标签下的一个 JSON 对象。</string>
+    <string name="settings_custom_tool_list">工具列表形式</string>
+    <string name="settings_custom_tool_list_hint">工具清单文本，原样写入 system 的「工具清单」段。留空则自动生成；填写则整体替换。每行一个工具，形如：「- 工具名: 一句话说明」，下一行缩进写「参数: 参数名（类型/说明）」。工具名与参数须和真实工具一致，写错会被报 unknown tool。</string>
+    <string name="settings_custom_tool_parser">工具解析器（解析模板）</string>
+    <string name="settings_custom_tool_parser_hint">定义「系统怎样从模型输出里解析出工具调用」——这是真正生效的解析规则，不是结果格式说明。用占位符样板写：{{name}} 工具名、{{id}} 轮次、{{args}} 参数 JSON、{{note}} 说明（可选），至少要有 name 与 args，以 # 开头的行为注释（会作为「格式约定」展示给模型）。也可整段写 regex: 开头的原生正则：第 1 组 name、第 2 组 args、第 3 组（可选）id，用 # 注释行写清模型应输出的格式。模板生效时会接管「调用方式」段的格式说明（保证教学与解析同源，此时调用方式可留空）；围栏内与 // 开头的示例不解析。留空或写坏则回落内置四套解析；解析不到时同样回落，不会吞掉调用。工具结果仍按协议风格自动回传，不在此定义。</string>
+    <string name="settings_custom_tool_protocol_locked">调用方式、工具列表形式、工具解析器这三段是文本协议教学，只对 DeepSeek / Web 后端生效。OpenAI / LiteRT / MNN 走原生 function calling，工具定义由系统直接下发、比正文里的调用说明 / 解析说明 / 教程更精确，无需也不注入这三段；内容仍可照常编辑、长按、复制，切到 DeepSeek / Web 即自动生效。人设的身份段（系统提示词 / Agent.md）则在所有后端都适用。长按输入框可用「复制全文 / 粘贴 / 清空」，工具解析器还能「恢复默认解析模板」。</string>
+    <string name="settings_tool_dedup_hint">同一个「轮次」（调用 id）只执行一次，防止模型复读上一次调用导致重复执行或死循环。若后端生成的轮次不唯一（如本地模型），去重会误杀合法调用，此时可关闭。</string>
+
+
+    <!-- 易变段：与后端无关，OpenAI 兼容链路上以独立消息注入。
+         文案刻意说明「不进 system」，因为用户会默认以为所有提示词都拼在 system 里，
+         于是关掉某段却还在 system 里看到相关内容，会以为开关坏了。 -->
+    <!--
+      易变段：不进 system，作为独立消息放在历史之后、当前提问之前。
+      之所以单独标出来，是因为用户会误以为它和普通块一样拼在 system 里。
+    -->
+        <string name="settings_litert_import">导入模型文件</string>
+        <string name="settings_litert_test">测试加载</string>
+        <string name="setup_backend_litert">本地模型（LiteRT）</string>
+        <string name="setup_backend_litert_desc">模型完全离线运行在设备上，不联网、数据不出设备。需先导入 .litertlm 模型文件。支持 CPU / GPU / NPU 加速。</string>
+    <string name="settings_webauto_site">站点</string>
+    <string name="settings_webauto_url">站点地址</string>
+    <string name="settings_webauto_newchat">新建对话按钮（选择器）</string>
+    <string name="settings_webauto_input">输入框（选择器，必填）</string>
+    <string name="settings_webauto_send">发送按钮（选择器，留空用回车）</string>
+    <string name="settings_webauto_thinking">思考区（选择器，站点单独渲染思考时配置）</string>
+    <string name="settings_webauto_content">正文（选择器，必填）</string>
+    <string name="settings_webauto_stop">停止按钮（选择器）</string>
+    <string name="settings_webauto_session">会话列表（选择器）</string>
+    <string name="settings_webauto_enter">用回车发送</string>
+    <string name="settings_webauto_desktop">桌面模式（全局 UA：内嵌浏览器与自动化会话都用桌面 UA）</string>
+    <string name="settings_webauto_help">选择器为 CSS 语法，如 textarea、#prompt-textarea、[data-testid=send-button]。可在浏览器页打开站点后用 browser_snapshot 查看真实元素。「会话列表」选择器用于读取网页上的会话列表（会话页以网页为准，建议填写容器选择器）。</string>
+    <string name="settings_webauto_hint">驱动网页版 AI 对话框。需先在浏览器页登录该站点；不支持工具调用。</string>
+    <string name="settings_webauto_card_title">Web 站点档案</string>
+    <string name="settings_webauto_profiles">站点档案</string>
+    <string name="settings_webauto_profile_usage">单击配置即切换为当前使用；长按展开编辑；左右滑动删除。每个配置保存一套站点地址与选择器，切换后立即生效。</string>
+    <string name="settings_persona_title">人设档案</string>
+    <string name="settings_persona_hint">多份人设并存，与运行模式预设（极简 / 完整 / PTC）独立生效。单击设为当前人设，长按展开编辑五段提示词，左右滑动删除。切换或保存后，当前会话下一条消息即按新人设重新组包，无需新建会话。五段均留空即回退内置模板与内置解析；调用方式 / 工具列表形式 / 工具解析器仅 DeepSeek / Web 后端参与组包。</string>
+    <string name="settings_persona_add">新增人设</string>
+    <!-- 人设档案：用户追加上下文。措辞刻意说清「不替换任何段」，
+         否则用户会以为它和上面的「系统提示词」是一回事。 -->
+    <string name="settings_persona_user_context">用户追加上下文</string>
+    <string name="settings_persona_user_context_hint">项目约定、术语表、当前任务背景等。原样追加进系统提示词末尾，不替换任何已有段落；留空则不注入。</string>
+    <string name="settings_persona_save">保存</string>
+    <string name="settings_persona_new_title">新建人设</string>
+    <string name="settings_persona_new_hint">人设名（如 OpenAI 档案、墨砚小生）</string>
+    <string name="settings_persona_delete_confirm">删除人设「%1$s」？当前生效人设会回落到其它档案。</string>
+
+    <string name="settings_webauto_add_profile">新建配置</string>
+    <string name="settings_webauto_new_profile_title">新建 Web 自动化配置</string>
+    <string name="settings_webauto_new_profile_hint">配置名（如 智谱清言）</string>
+    <string name="settings_webauto_delete_confirm">删除配置「%1$s」？</string>
+    <string name="settings_openai_profiles">OpenAI 配置档案</string>
+    <string name="settings_add_profile">添加配置</string>
+    <string name="settings_fetch_models">获取模型列表</string>
+    <string name="settings_fetch_models_loading">获取中…</string>
+    <string name="settings_auto_title">会话首次回复后自动起标题（AI）</string>
+    <string name="settings_auto_title_hint">仅 OpenAI 兼容后端；用户手动改过名的会话不会被覆盖。关闭可省一次小请求的 token。</string>
+    <string name="settings_fetch_models_title">选择要导入的模型</string>
+    <string name="settings_new_profile_title">新建 OpenAI 配置</string>
+    <string name="settings_new_base_url">Base URL（API 地址）</string>
+    <string name="settings_new_api_key">API Key（可留空）</string>
+    <string name="settings_new_model_name">模型名（可拉取后自动填）</string>
+    <string name="settings_new_fetch_hint">填好地址与 Key 后可点上方按钮拉取模型列表；也可直接手填模型名。</string>
+    <string name="settings_new_need_url">请先填写 Base URL</string>
+    <string name="settings_new_need_model">请至少选择一个模型，或手填模型名</string>
+    <string name="settings_fetch_models_no_base_url">请先在任一配置里填写 Base URL</string>
+    <string name="settings_fetch_models_failed">获取模型列表失败：%1$s</string>
+    <string name="settings_fetch_models_imported">已导入 %1$d 个模型配置</string>
+    <string name="settings_fetch_models_all_exist">所选模型均已存在，未新增配置</string>
+    <string name="settings_group_rename_title">重命名供应商</string>
+    <string name="settings_group_expand">展开或收起该分组</string>
+    <string name="settings_group_models">%1$d 个模型</string>
+    <string name="settings_group_hint">供应商名称（模型下拉按「供应商/模型」显示，默认取域名）</string>
+    <string name="settings_clear_openai_sessions">清空 OpenAI 本地会话</string>
+    <string name="settings_audio_hint">语音合成只有一个入口：端点 URL，协议按 host 自动判定——api.deepseek.com 走原生 /v1/tools/tts；api.xiaomimimo.com 走 MiMo chat 方言（/chat/completions，音频 base64）；其它任意地址走标准 OpenAI /v1/audio/speech。留空即 DeepSeek 原生。接新厂商只需填 URL，不必等新开关。</string>
+    <string name="settings_audio_tts_api_key">合成 API Key（留空则按端点域名扫 API 档案）</string>
+    <string name="settings_audio_tts_endpoint">语音合成端点（留空 = DeepSeek 原生）</string>
+    <string name="settings_audio_tts_protocol">将走：%1$s</string>
+    <string name="settings_audio_tts_voice_fallback">音色「%1$s」不适用于当前端点，实际会发 %2$s</string>
+    <string name="settings_audio_tts_key_status">当前使用：%1$s，Key 末四位 %2$s</string>
+        <string name="settings_audio_tts_off_hint">朗读已关闭，合成参数暂不生效。</string>
+        <string name="settings_audio_tts_offline_hint">使用 Android 系统 TTS，离线播报，不调用云端接口、不产生费用。</string>
+        <string name="settings_web_deepseek_offline_hint">当前走内置分支：Bing 搜索 / 本地 HTML 抓取，不产生费用。</string>
+    <string name="settings_web_deepseek_title">联网工具</string>
+    <string name="settings_web_deepseek_hint">搜索与网页抓取两个工具始终可用。关闭时走内置分支：Bing（中文市场）、本地 HTML 抓取，不产生费用。开启后改走 DeepSeek 原生 Search / Fetch：结果更完整（长摘要、权威性、发布时间），按成功请求计费（各 5 元/1000 次），失败与空结果不计费。这两个接口用的是 DeepSeek 的 OpenAI 兼容 API Key（sk-...），与逆向登录态无关。</string>
+    <string name="settings_web_deepseek_enabled">使用 DeepSeek 联网服务（Search / Fetch）</string>
+    <string name="settings_web_deepseek_use_profile">复用 API 档案中 api.deepseek.com 的 Key（已下线）</string>
+    <string name="settings_web_deepseek_api_key">DeepSeek API Key（sk-...，留空则用 API 档案里的）</string>
+    <string name="settings_rate_limit">限流重试</string>
+    <string name="settings_retry_max">最大重试次数</string>
+    <string name="settings_retry_interval">重试间隔（秒）</string>
+    <string name="settings_llm_read_timeout">请求超时（秒）</string>
+    <string name="settings_llm_read_timeout_hint">单次请求等回复的最长秒数，默认 10 秒（0 表示用客户端默认 300 秒）。网关首字节慢（要 8~10 秒才开口）时调大；连接经常卡住不动时保持 10 秒，让它早点断开重来。</string>
+    <string name="settings_task_interval">任务执行间隔（秒）</string>
+    <string name="settings_task_interval_hint">DeepSeek / Web 后端会在此基础上再加 0~3 秒随机抖动，避免请求节奏过于机械。</string>
+    <string name="settings_cache_write_gap">续聊前等缓存写完（推荐）</string>
+    <string name="settings_cache_write_gap_hint">开：续聊发请求前按上一轮上下文规模补足等待（20 万 token 以下 2.5 秒、40 万以下 4 秒、以上 6 秒，从上一轮结束算起），让上游把尾部写进前缀缓存，下一轮少重算。关：完全不等待，续聊间隔只剩上面的任务执行间隔（更快，但尾部可能未命中）。</string>
+    <string name="settings_agent_title">续聊上限与子 Agent 编排</string>
+    <!-- 团队自动推进（原调度台心跳） -->
+    <string name="settings_team_auto_title">团队自动推进与事件监控（会自己消耗 token）</string>
+    <string name="settings_team_auto_summary">以下三项会在你没发消息时让 AI 自己开新一轮，可能消耗 token；默认全关。</string>
+    <string name="settings_router_pulse">允许团队会话自己接着干（总闸）</string>
+    <string name="settings_router_auto_seek">主动找活（没待办也叫醒）</string>
+    <string name="settings_router_auto_seek_hint">受上面总闸控制。打开后，团队会话即使「没有未完成待办、任务板也没有活」也会被叫醒，自己去找事做（读代码 / 看日志 / 找 TODO）；每小时最多一次。最激进的一档，会自己花 token，默认关。</string>
+    <string name="settings_router_pulse_now">现在自检一次</string>
+    <string name="settings_code_watch">文件变动监控</string>
+    <string name="settings_code_watch_path">监视目录（留空关闭监控）</string>
+    <string name="settings_code_watch_apply">应用监视目录</string>
+    <string name="settings_code_watch_interval">唤醒间隔（分钟）</string>
+    <string name="settings_code_watch_hint">打开上面的「文件变动监控」开关后，监视下面填写的目录（填一个绝对路径如 /storage/emulated/0/Work/我的项目，点「应用」）：本应用里的会话写了文件、编辑停下约半分钟后，只通知**写这些文件的会话**去判断要不要处理；子 Agent 写的会通知父会话；外部编辑器改的不会叫醒任何人。它还必须和上方「团队自动推进」总闸同时打开才生效。间隔是最短通知间隔，默认 20 分钟。</string>
+    <string name="settings_router_pulse_hint">「总闸」说明：跨会话生效，不只当前会话。打开后，同时满足「输入区菜单开着团队」+「最近 3 天动过」的空闲团队会话会自己开新一轮继续干（每分钟最多叫一条，忙 / 冷却中不叫），会消耗 token。关闭后：定时自检、主动找活、文件变动监控都不会自己叫醒会话。它不会修改任何会话的「团队」开关；点下面的「现在自检一次」可列出会动哪几条。</string>
+    <string name="settings_agent_parallel">Agent 并行</string>
+    <string name="settings_agent_max_concurrent">并发上限</string>
+    <string name="settings_agent_max_concurrent_summary">同时运行的子 Agent 数上限，0 = 不限制。默认 4（手机内存受限，过高容易 OOM）</string>
+    <string name="settings_agent_max_depth">委派深度</string>
+    <string name="settings_agent_max_depth_summary">子 Agent 还能再往下「派活」几层。主 Agent 算第 0 层：设 1 = 主 Agent 可派子 Agent，但子 Agent 自己不能再派（最多两层）；设 0 = 谁都不能再派活，只能自己干。默认 1，上限 4</string>
+    <string name="settings_agent_parallel_summary">开启后多个子 Agent 任务并发执行（更快）；关闭则同一时刻只执行第一个，其余回报开关状态并跳过</string>
+    <string name="settings_reset_hint">恢复默认会覆盖主题与布局、后端与模型参数、语音、限流重试等设置；会话记录不受影响。此操作不可撤销，建议先导出备份。</string>
+        <string name="settings_backup_title">配置导入导出</string>
+    <string name="settings_keep_alive_title">后台保活</string>
+    <string name="settings_keep_alive_hint">长任务 / 本地服务期间把进程抬到前台优先级，避免切后台被系统回收。</string>
+    <string name="settings_keep_chat_alive">聊天页常驻</string>
+    <string name="settings_keep_chat_alive_hint">聊天页开着时让进程留在前台优先级。关掉后系统在内存紧张时会把整页界面销毁，切回来会重载一次。</string>
+    <string name="settings_backup_hint">把全部配置（含 API key / token，明文 JSON）导出到 Download 目录，或从文件导入覆盖。可跨设备迁移。</string>
+    <string name="settings_backup_export">导出到 Download</string>
+    <string name="settings_backup_import">从文件导入</string>
+    <string name="settings_wechat_title">微信连接</string>
+    <string name="settings_wechat_title_hint">原生直连与 Debian 官方插件两条路径，细节见 README「微信连接」。</string>
+        <string name="settings_wechat_direct_title">原生直连</string>
+        <string name="settings_wechat_loop_title">轮询与账号</string>
+    <string name="settings_wechat_status">原生直连：未登录账号\nDebian PRoot 官方插件：未检测</string>
+    <string name="settings_wechat_page_size">引导每页会话数（1 ~ 10）</string>
+    <string name="settings_wechat_qr">扫码登录（原生直连）</string>
+    <string name="settings_wechat_gateway_title">消息网关</string>
+    <string name="settings_wechat_step1">① 安装 PRoot Debian 官方插件（Node.js + @tencent-weixin/openclaw-weixin）</string>
+    <string name="settings_wechat_step2">② 扫码登录（Debian PRoot 官方插件）</string>
+    <string name="settings_wechat_step3">③ 启动 Gateway 并后台运行</string>
+    <string name="settings_wechat_restart">重启 Gateway（配置变更后用）</string>
+    <string name="settings_wechat_dm_scope">多账号会话隔离 (per-account-channel-peer)</string>
+    <string name="settings_wechat_loop_status">轮询状态：未启动（没有登录的微信账号）</string>
+    <string name="settings_wechat_loop_start">启动轮询（收消息）</string>
+    <string name="settings_wechat_loop_stop">停止轮询</string>
+    <string name="settings_wechat_clear_accounts">清空已登录账号</string>
+    <string name="settings_server_port">允许外部其他设备访问服务</string>
+    <string name="settings_api_forward_title">API 转发（/v1）</string>
+    <string name="settings_api_forward_desc">允许外部客户端以 OpenAI 兼容方式调用本机对话能力。\n\n⚠️ 安全提示：鉴权沿用 MCP 的 Bearer token；若那边没配 token，局域网内任何设备都能无鉴权调用本机后端并消耗你的额度。\n\n⚠️ 能力边界：思考开关可由客户端的 reasoning_effort 控制（none=关闭，其他=开启），但本机后端没有推理强度档位，只能开关；temperature / max_tokens 对当前后端不生效。</string>
+    <string name="settings_api_forward_session_title">默认对话分组</string>
+    <string name="settings_api_forward_session_none">未指定（按请求内容自动分组）</string>
+    <string name="settings_api_forward_session_pick">选择</string>
+    <string name="settings_api_forward_model_title">模型名称（客户端 model 字段填它）</string>
+    <string name="mcp_trust_self_signed">信任自签名证书（自托管/内网服务器常见，仅对本服务器生效）</string>
+    <string name="settings_server_https">启用 HTTPS</string>
+    <string name="settings_server_https_desc">自签名证书（浏览器会提示不受信任，需手动信任或选择继续访问）。HTTP 与 HTTPS 不能同时监听同一端口。</string>
+    <string name="settings_server_https_regen">重新生成证书</string>
+    <string name="settings_server_port_hint">端口（默认 8693）</string>
+    <string name="settings_server_section_title">Web 访问</string>
+    <string name="settings_server_section_hint">把本机暴露成服务：局域网 HTTP、OpenAI 兼容 /v1 转发，以及长任务时的后台保活。</string>
+        <string name="settings_server_local_title">本机服务</string>
+        <string name="settings_keep_alive_stop">停止</string>
+    <string name="settings_server_start">启动服务器</string>
+    <string name="settings_server_stop">停止服务器</string>
+    <string name="settings_wechat_hint">两条路径二选一或同时使用：原生直连适合轻量收发、无需常驻进程；官方插件支持完整频道路由、配对访问控制。详细见 README「微信连接」章节。文档入口：https://docs.openclaw.ai/zh-CN/channels/wechat ，源码：https://github.com/Tencent/openclaw-weixin</string>
+
+    <!-- 首次运行初始化向导 -->
+    <string name="setup_title">初始化</string>
+    <string name="setup_step_indicator">第 %1$d 步 / 共 %2$d 步</string>
+    <string name="setup_step1_title">选择 LLM 后端</string>
+    <string name="setup_step1_desc">决定用哪套协议对话。随时可在「设置 → LLM 后端」里改。</string>
+    <string name="setup_backend_deepseek">DeepSeek 逆向协议</string>
+    <string name="setup_backend_deepseek_desc">需要手机号 + 密码登录 DeepSeek 账号，会话与历史存在服务端；支持思考模式、联网搜索、文件上传。</string>
+    <string name="setup_backend_openai">OpenAI 兼容协议</string>
+    <string name="setup_backend_webauto">Web 自动化</string>
+    <string name="setup_backend_webauto_desc">驱动网页版 AI 对话框（如 DeepSeek/ChatGPT 网页版）。需先在浏览器页登录该站点；网页版不支持工具调用。</string>
+    <string name="setup_backend_openai_desc">填好 Base URL + API Key 即可用，不需要任何 DeepSeek 账号。兼容 OpenAI / Azure / Ollama / vLLM / LM Studio / OpenRouter 等。</string>
+    <string name="setup_step2_title">配置模型凭据</string>
+    <string name="setup_ds_hint">用 DeepSeek 官方 App 的同一账号登录</string>
+    <string name="setup_base_url">Base URL</string>
+    <string name="setup_api_key">API Key（本地服务如 Ollama 可留空）</string>
+    <string name="setup_model">模型名</string>
+    <string name="setup_test">测试连接</string>
+    <string name="setup_testing">正在测试连接…</string>
+    <string name="setup_ds_login">登录</string>
+    <string name="setup_ds_logged_in">已登录 DeepSeek</string>
+    <string name="setup_ds_not_logged_in">未登录 DeepSeek</string>
+    <string name="setup_step3_title">授予运行权限</string>
+    <string name="setup_step3_desc">缺权限只影响对应工具，不影响对话本身；可稍后在系统设置里补授。</string>
+    <string name="setup_proot_title">准备 Linux 环境</string>
+    <string name="setup_proot_desc">工具执行需要完整的 Debian Linux 环境（PRoot）。现在起在后台解压安装，完成后 run_bash 与技能脚本才可用。\n\n可以点「下一步」先跳过：安装会在后台继续跑完，也可稍后在「设置 → PRoot Debian 环境」里手动安装。</string>
+    <string name="setup_proot_running">正在解压 PRoot Debian 环境…</string>
+    <string name="setup_proot_done">PRoot Debian 环境已就绪</string>
+    <string name="setup_proot_skipped">尚未安装（稍后可在设置页安装）</string>
+    <string name="setup_proot_failed">安装失败：%1$s（可稍后在设置页重试）</string>
+    <string name="setup_step4_title">完成初始化</string>
+    <string name="setup_step4_desc">确认下面的配置，点「完成并进入」开始使用。之后可在「设置 → 重新初始化」里再走一遍。</string>
+    <string name="setup_perm_overlay">悬浮窗权限（显示在其他应用上层）</string>
+    <string name="setup_perm_all_files">全部文件访问</string>
+    <string name="setup_perm_media">照片和视频</string>
+    <string name="setup_granted">已授予</string>
+    <string name="setup_not_granted">未授予，点此授予</string>
+    <string name="setup_summary_backend">后端：%1$s</string>
+    <string name="setup_summary_model">模型：%1$s</string>
+    <string name="setup_summary_perm">权限：%1$s</string>
+    <string name="setup_summary_perm_none">未授予（不影响对话，工具可能失败）</string>
+    <string name="setup_back">上一步</string>
+    <string name="setup_next">下一步</string>
+    <string name="setup_finish">完成并进入</string>
+    <string name="setup_continue_title">尚未完成配置</string>
+    <string name="setup_continue_ok">仍然继续</string>
+    <string name="setup_continue_cancel">返回配置</string>
+    <string name="setup_warn_no_base_url">还没有填写 Base URL，OpenAI 兼容后端发不出请求。</string>
+    <string name="setup_warn_no_ds_login">还没有登录 DeepSeek。不登录将无法拉取会话列表，也无法对话。</string>
+    <string name="setup_reopen">重新初始化（重走配置向导）</string>
+
+    <!-- 浏览器浮窗：长按会话窗口标题栏右侧的浏览器入口弹出，可拖拽/吸附边缘 -->
+    <string name="float_browser_title">浏览器</string>
+    <string name="browser_menu_automation">自动化窗口（模型正在操作）</string>
+    <string name="float_automation_title">Web 自动化</string>
+    <string name="float_browser_expand">回到全屏浏览器</string>
+    <string name="float_browser_close">关闭小窗</string>
+    <string name="float_browser_minimize">缩小为悬浮球</string>
+    <string name="float_browser_resize">拖动调整大小</string>
+    <string name="float_browser_open_tip">已弹出浏览器小窗：拖顶部把手可移动，右上角可回全屏 / 关闭</string>
+    <string name="float_browser_perm_title">开启悬浮窗权限</string>
+    <string name="float_browser_perm_go">去开启</string>
+    <string name="float_browser_perm_later">先用小窗</string>
+    <string name="xposed_channel_title">Xposed 通道（官方 DeepSeek App）</string>
+    <string name="xposed_channel_summary">装上模块并勾选 com.deepseek.chat 作用域后，界面里的工具调用会交给本 App 的 MCP 引擎执行，结果写回输入框。整条链路遵守上方 Agent 运行参数；关闭后模块只读取、不驱动。</string>
+    <string name="semantics_enabler_desc">MCP 的无事件占位服务：仅用于让 Compose 维护语义树，不读取任何窗口内容</string>
+    <!-- 插件页：列表、详情、启停授权、卸载 -->
+    <string name="plugin_title">插件</string>
+    <string name="plugin_back">‹ 返回</string>
+    <string name="plugin_import">导入</string>
+    <string name="plugin_reload">重扫</string>
+    <string name="plugin_hint">插件目录：%1$s\n带 package.json 或 cordis.patch.yml 的目录才会被识别；导入后需手动启用。</string>
+    <string name="plugin_empty">暂无插件\n点右上角「导入」从目录添加，或用模型的 reload_plugins</string>
+    <string name="plugin_status">模块 %1$d · 工具 %2$d · %3$s</string>
+    <string name="plugin_status_builtin">模块 %1$d · 工具 %2$d · %3$s · 内置</string>
+    <string name="plugin_ui_hint">界面开关在「dsh-purge-community-ui」页</string>
+    <string name="plugin_granular_title">细粒度开关（关掉的项目不生效，随时可开回来）</string>
+    <string name="plugin_granular_none">该插件没有可单独开关的项目</string>
+    <string name="plugin_granular_item">%1$s</string>
+    <string name="plugin_granular_off_count">%1$d 项已单独关闭</string>
+    <string name="plugin_granular_kind_slot">界面入口</string>
+    <string name="plugin_granular_kind_tool">工具</string>
+    <string name="plugin_granular_kind_skill">技能</string>
+    <string name="plugin_granular_kind_mcp">MCP</string>
+    <string name="plugin_granular_kind_panel">面板</string>
+    <string name="plugin_granular_kind_hook">钩子</string>
+    <string name="plugin_granular_kind_prompt">提示词段</string>
+    <string name="plugin_enabled">已启用</string>
+    <string name="plugin_disabled">未启用</string>
+    <string name="plugin_version_unknown">v?</string>
+    <string name="plugin_no_desc">未填写描述</string>
+    <string name="plugin_no_modules">无 patch 模块；仍需 plugins/*.json 能力声明</string>
+    <string name="plugin_platform_disabled">（平台禁用）</string>
+    <string name="plugin_missing_cap"> · 缺能力声明</string>
+    <string name="plugin_toggle_show">详情</string>
+    <string name="plugin_toggle_hide">收起</string>
+    <string name="plugin_detail_tools">工具：%1$s</string>
+    <string name="plugin_detail_skills">技能：%1$s</string>
+    <string name="plugin_detail_mcp">MCP：%1$s</string>
+    <string name="plugin_detail_ui">面板：%1$d 块（输入区）</string>
+    <string name="plugin_detail_ui_page">面板：%1$d 块（扩展菜单 → 插件面板）</string>
+    <string name="plugin_detail_hooks">⚠ 可拦截工具：%1$d 条钩子 → %2$s</string>
+    <string name="plugin_detail_prompt">📝 插件自带说明（会写进系统提示词，可随时在「提示词分块」里关掉 PLUGIN 段）：
+%1$s</string>
+    <string name="plugin_detail_provides">🔌 提供系统能力：%1$s</string>
+    <string name="plugin_detail_provides_pending">⏳ 缺少依赖：%1$s</string>
+    <string name="plugin_detail_sections">🧩 独立提示词段：%1$d 块（可在「提示词分块」里单独开关）</string>
+    <string name="plugin_state_pending">等待依赖</string>
+    <string name="plugin_state_failed">加载失败</string>
+    <string name="plugin_hooks_all">全部工具（含 run_bash）</string>
+    <string name="plugin_enable_hook_warning">注意：该插件带有 %1$d 条工具调用钩子，启用后它可以拦截、阻断或改写其它工具的调用（包括 run_bash）。请只启用你信任来源的插件。</string>
+    <string name="plugin_enable_provides_warning">严重警告：该插件可以提供系统级能力，一旦生效会替换掉对应的后端，影响所有相关工具的行为。请只启用你完全信任来源的插件。</string>
+    <string name="plugin_enable_grant_warning">⚠️ 本次启用将授予这些高危能力：%1$s。\n授予后，该插件的脚本会接管对应的执行通道（例如所有命令不再跑在本机，而是交给它处理）。禁用插件即撤销授权；卸载会同时清空授权，重装需重新同意。</string>
+    <string name="plugin_detail_path">目录：%1$s</string>
+    <string name="plugin_detail_license">许可证：%1$s</string>
+    <string name="plugin_detail_license_none">未声明（不可再分发）</string>
+    <string name="plugin_source_builtin">APK 内置</string>
+    <string name="plugin_source_user">用户导入</string>
+    <string name="plugin_uninstall">卸载</string>
+    <string name="plugin_uninstall_title">卸载「%1$s」？</string>
+    <string name="plugin_uninstall_message">将删除插件目录，并注销它注册的工具（共声明 %1$d 个）。此操作不可撤销。</string>
+    <string name="plugin_uninstalled">已卸载「%1$s」</string>
+    <string name="plugin_uninstall_failed">卸载失败（插件可能已被移除）</string>
+    <string name="plugin_builtin_no_uninstall">内置插件不能卸载，只能禁用。</string>
+    <string name="plugin_enable_title">启用「%1$s」？</string>
+    <string name="plugin_enable_message">插件会注册 %1$d 个工具，并把说明写进系统提示词：\n%2$s\n\n只启用你信任来源的插件。</string>
+    <string name="plugin_enable_confirm">启用</string>
+    <string name="plugin_cancel">取消</string>
+    <string name="plugin_not_found">插件不存在：%1$s</string>
+    <string name="plugin_rescanned">插件已重扫</string>
+    <string name="plugin_import_ok">已导入「%1$s」（%2$d 个文件），确认后才会启用</string>
+    <string name="plugin_import_fail">插件目录已存在或为空：%1$s</string>
+    <string name="plugin_import_no_access">无法访问选择的目录</string>
+    <string name="plugin_port_mcp">MCP 服务 · 可直接连接</string>
+    <string name="plugin_port_skill">技能包 · 能力可移植</string>
+    <string name="plugin_port_tool">工具模块 · 需小修移植</string>
+    <string name="plugin_port_client_ui">界面组件 · 无法移植</string>
+    <string name="plugin_port_host">宿主改写 · 无法移植</string>
+    <string name="plugin_port_infra">组装层 · 不是功能插件</string>
+    <string name="plugin_port_unknown">未分类</string>
+</resources>

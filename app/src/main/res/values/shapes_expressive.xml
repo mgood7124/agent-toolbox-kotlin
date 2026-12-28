@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+    <!--
+      Material 3 Expressive · 形状刻度表（shape scale）
+    
+      数值来源：m3.material.io/styles/shape/shape-scale-tokens 的圆角 token 表。
+      这张表就是「哪个组件该用哪个圆角」的唯一答案，布局里不要再写散装数值。
+    
+      ┌──────────────────────┬────────┬────────────────────────────────────┐
+      │ Token                │ 半径   │ 典型用途                            │
+      ├──────────────────────┼────────┼────────────────────────────────────┤
+      │ none                 │ 0dp    │ 全出血容器、贴边的图                │
+      │ extra-small          │ 4dp    │ 密集小控件、徽标内衬                │
+      │ small                │ 8dp    │ chips、下拉项、标签                 │
+      │ medium               │ 12dp   │ 列表项、次级卡片                    │
+      │ large                │ 16dp   │ 主卡片、FAB、导航抽屉               │
+      │ large-increased      │ 20dp   │ 大卡片、图区裁切                    │
+      │ extra-large          │ 28dp   │ 底部弹窗、对话框                    │
+      │ extra-large-increased│ 32dp   │ 全屏面板                            │
+      │ extra-extra-large    │ 48dp   │ 大容器、英雄区                      │
+      │ full                 │ 50%    │ 按钮（Expressive 默认）、开关、胶囊 │
+      └──────────────────────┴────────┴────────────────────────────────────┘
+    
+      为什么做成 dimen 而不是 style：圆角在项目里有两种用法 ——
+       1. CardView 的 cardCornerRadius（dimen）
+       2. shapeAppearance 的 cornerSize（style 里引用 dimen）
+      统一成 dimen 之后，两条路引同一个值，不会出现「布局里 16dp、样式里 12dp」。
+    
+      ⚠️ Expressive 下**按钮默认是 full（胶囊）**，这是和 M3 基线最直观的一处差异。
+      项目里 Widget.Material3.Button.* 系列在 material 1.14.0 已经自动跟随，
+      自定义按钮样式请不要覆盖 shapeAppearance 去「把它改回小圆角」——
+      那等于把 Expressive 最有辨识度的一处抹掉了。
+    -->
+    <resources>
+    
+        <!-- ══════ 圆角 token（与 M3 shape scale 一一对应）══════ -->
+    
+        <dimen name="shape_corner_none">0dp</dimen>
+        <dimen name="shape_corner_extra_small">4dp</dimen>
+        <dimen name="shape_corner_small">8dp</dimen>
+        <dimen name="shape_corner_medium">12dp</dimen>
+        <dimen name="shape_corner_large">16dp</dimen>
+        <dimen name="shape_corner_large_increased">20dp</dimen>
+        <dimen name="shape_corner_extra_large">28dp</dimen>
+        <dimen name="shape_corner_extra_large_increased">32dp</dimen>
+        <dimen name="shape_corner_extra_extra_large">48dp</dimen>
+    
+        <!-- full：按边长的百分比算，任何尺寸下都是胶囊/圆 -->
+        <dimen name="shape_corner_full">50%</dimen>
+    
+        <!-- ══════ shapeAppearance 样式（给 shapeAppearance 属性用）══════ -->
+    
+        <style name="ShapeAppearance.App.Card" parent="">
+            <item name="cornerFamily">rounded</item>
+            <item name="cornerSize">@dimen/shape_corner_large</item>
+        </style>
+    
+        <style name="ShapeAppearance.App.Chip" parent="">
+            <item name="cornerFamily">rounded</item>
+            <item name="cornerSize">@dimen/shape_corner_small</item>
+        </style>
+    
+        <style name="ShapeAppearance.App.Dialog" parent="">
+            <item name="cornerFamily">rounded</item>
+            <item name="cornerSize">@dimen/shape_corner_extra_large</item>
+        </style>
+    
+        <style name="ShapeAppearance.App.Sheet" parent="">
+            <item name="cornerFamily">rounded</item>
+            <item name="cornerSize">@dimen/shape_corner_extra_large</item>
+        </style>
+    
+        <style name="ShapeAppearance.App.Button" parent="">
+            <item name="cornerFamily">rounded</item>
+            <item name="cornerSize">@dimen/shape_corner_full</item>
+        </style>
+    
+        <style name="ShapeAppearance.App.Input" parent="">
+            <item name="cornerFamily">rounded</item>
+            <item name="cornerSize">@dimen/shape_corner_large</item>
+        </style>
+    
+        <!-- ══════ 输入框四角一次性设定（TextInputLayout 走 boxCornerRadius*）══════ -->
+    
+        <style name="ShapeAppearance.App.TextField" parent="ShapeAppearance.Material3.Corner.Full" />
+    
+        <!--
+          间距节奏（spacing scale）：Expressive 的界面比 M3 基线更「松」——
+          卡片内边距 16dp、卡间距 12dp、组间距 28dp 这组值已经是按它的节奏手调的，
+          这里只做具名化，避免以后各处再写裸数值。
+        -->
+        <dimen name="spacing_xs">4dp</dimen>
+        <dimen name="spacing_s">8dp</dimen>
+        <dimen name="spacing_m">12dp</dimen>
+        <dimen name="spacing_l">16dp</dimen>
+        <dimen name="spacing_xl">24dp</dimen>
+        <dimen name="spacing_xxl">28dp</dimen>
+    
+    </resources>
+    

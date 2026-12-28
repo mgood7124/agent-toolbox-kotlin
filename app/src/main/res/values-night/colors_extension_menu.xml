@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+    <resources>
+        <!--
+          深色玻璃：比页面底 #120E1A 亮一档，叠在深色内容上仍有轮廓。
+          glass_blur 必须比 glass 更实（90%）：背景的糊由窗口级模糊负责，透得太狠会把
+          背后高对比色块透成隐约矩形（用户实际看到的就是这个）。90% 色块透不上来，
+          又保留极淡通透感；深色下两档差异克制，避免整块发灰。
+        -->
+        <color name="extension_menu_glass">#DC221D30</color>
+        <color name="extension_menu_glass_blur">#E6221D30</color>
+        <color name="extension_menu_stroke">#993E3651</color>
+        <!-- 深色玻璃上用低透明白紫，长按只是把所在胶囊轻轻提亮，不出现矩形色块。 -->
+        <color name="extension_menu_item_hl">#26FFFFFF</color>
+    </resources>

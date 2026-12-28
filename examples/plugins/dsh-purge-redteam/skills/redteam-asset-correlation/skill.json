@@ -1,0 +1,11 @@
+{
+  "name": "redteam-asset-correlation",
+  "version": "1.0.0",
+  "description": "资产关联：域名↔IP↔C 段↔证书↔服务的图谱化",
+  "author": "dsh-purge · MIT",
+  "minApp": "",
+  "requires": [],
+  "pipDependencies": [],
+  "aptDependencies": [],
+  "scripts": []
+}

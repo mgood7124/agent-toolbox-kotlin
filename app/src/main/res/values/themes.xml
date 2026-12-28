@@ -1,0 +1,69 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+        <!--
+          Material 3 Expressive（配合 Android 16 时代的设计语言，material 1.14.0+）
+    
+          三件事在这个主题里定下来：
+    
+          1. **形状**：Expressive 把按钮默认改成了 full（胶囊）、卡片 large(16dp)、
+             对话框 extra-large(28dp)。这些由 material 1.14.0 的组件默认值提供，
+             本主题只补 shapeAppearance 的兜底，避免某些自定义控件回落到 M2 的 4dp。
+    
+          2. **色彩**：动态色彩 + 可选对比度。本 App 从不调用 DynamicColors，
+             而是走一套手调的 surface 令牌（见 colors_surface.xml / values-night 同名文件），
+             原因是 DynamicColors 会让「卡片底 + 文字色」在部分版本上落成深色值，
+             用户设成浅色主题时出现「浅底 + 纯黑卡片 + 浅灰字看不见」的割裂。
+             代价是失去壁纸取色，收益是对比度始终可预测 —— 工具型产品选后者。
+    
+          3. **动效**：M3 Expressive 用弹簧物理替换了「缓动 + 固定时长」。
+             Views/MDC 这一侧没有公开的 MotionScheme API（只有 Compose 有），
+             所以走 MotionSpring.kt 的常量化实现（数值抄自 ExpressiveMotionTokens
+              v0_14_0）。主题里无开关可设，动效档位由调用点显式选择。
+    
+          DayNight 保持深浅色跟随系统；NoActionBar 维持自绘标题栏结构不变。
+        -->
+        <style name="Theme.mcp" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+            <!-- 表面：从最底层到最高层，逐级变亮（浅色下是逐级变灰） -->
+            <item name="colorSurface">@color/app_surface_page</item>
+            <item name="colorSurfaceVariant">@color/app_surface_card_alt</item>
+            <item name="colorSurfaceContainerLowest">@color/app_surface_page</item>
+            <item name="colorSurfaceContainerLow">@color/app_surface_card</item>
+            <item name="colorSurfaceContainer">@color/app_surface_card</item>
+            <item name="colorSurfaceContainerHigh">@color/app_surface_card_alt</item>
+            <item name="colorSurfaceContainerHighest">@color/app_surface_card_alt</item>
+            <item name="colorSurfaceBright">@color/app_surface_card</item>
+            <item name="colorSurfaceDim">@color/app_surface_page</item>
+            <!-- 文字：跟随表面，保证对比度 -->
+            <item name="colorOnSurface">@color/app_on_surface</item>
+            <item name="colorOnSurfaceVariant">@color/app_on_surface_variant</item>
+            <!-- 描边 / 分隔线 -->
+            <item name="colorOutline">@color/app_outline_card</item>
+            <!-- 分隔线专用：比 outline 更淡。两者原来都指向 app_outline_card，
+             结果是「卡片边框」和「卡片内横线」一样重，长列表被一堆线切碎。 -->
+        <item name="colorOutlineVariant">@color/app_divider</item>
+    
+            <!-- ── 形状：兜底到 Expressive 的 shape scale ──
+                 组件自带的形状优先级更高，这里只保证自定义控件与
+                 「没显式指定 shapeAppearance 的地方」不会回落到 M2 的小圆角。 -->
+            <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.App.Chip</item>
+            <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.App.Card</item>
+            <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.App.Card</item>
+    
+            <!-- 窗口背景 -->
+            <item name="android:windowBackground">@color/app_surface_page</item>
+            <item name="android:colorBackground">@color/app_surface_page</item>
+            <item name="popupMenuStyle">@style/PremiumPopupMenu</item>
+            <item name="android:popupMenuStyle">@style/PremiumPopupMenu</item>
+    
+            <!-- ── 对话框 / 底部弹窗：Expressive 下是 extra-large(28dp) ──
+                 不设这一项时 MaterialAlertDialog 会用 28dp 的默认值，
+                 但项目里 dialog_* 布局有自绘圆角背景，两边不一致会出现「双层圆角」。 -->
+            <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.MaterialAlertDialog</item>
+        </style>
+    
+        <!-- 对话框主题覆盖：把圆角与背景统一到 Expressive 的 extra-large -->
+        <style name="ThemeOverlay.App.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+            <item name="shapeAppearanceOverlay">@style/ShapeAppearance.App.Dialog</item>
+        </style>
+    
+    </resources>
+    

@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  记忆条目卡片。
+
+  为什么不是「一行一卡」的密集列表：一条记忆的价值在**正文**，用户要扫的是「这条讲什么」，
+  而不是一排等宽的控制件。所以分三层：
+    1. 标题行：星标（固定）/ 标题 / 分级徽标 —— 一眼分出重要度；
+    2. 摘要：最多三行，超了省略 —— 不用点进去就能判断是否相关；
+    3. 底行：标签 + 元信息，右侧四个图标按钮（固定 / 编辑 / 启用 / 删除）。
+
+  交互语言与 item_todo / item_skill 一致：卡片 14dp 圆角、1dp 描边、0 浮起；
+  图标按钮统一 32dp 命中区 + selectableItemBackgroundBorderless 水波纹。
+-->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    app:cardBackgroundColor="?attr/colorSurface"
+    app:cardCornerRadius="14dp"
+    app:cardElevation="0dp"
+    app:strokeColor="?attr/colorOutlineVariant"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="6dp">
+
+        <!-- ── 标题行 ── -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/ivMemoryPin"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="5dp"
+                android:contentDescription="已固定"
+                android:src="@drawable/ic_memory_pin"
+                android:visibility="gone"
+                app:tint="?attr/colorPrimary" />
+
+            <TextView
+                android:id="@+id/tvMemoryTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvMemoryTier"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_memory_tag"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="1dp"
+                android:textColor="?attr/colorOnSecondaryContainer"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <!-- ── 摘要 ── -->
+        <TextView
+            android:id="@+id/tvMemorySummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:layout_marginEnd="6dp"
+            android:ellipsize="end"
+            android:lineSpacingMultiplier="1.25"
+            android:maxLines="3"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="12sp" />
+
+        <!-- ── 标签 ── -->
+        <TextView
+            android:id="@+id/tvMemoryTags"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="10sp"
+            android:visibility="gone" />
+
+        <!-- ── 底行：元信息 + 操作 ── -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvMemoryMeta"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="10sp" />
+
+            <ImageView
+                android:id="@+id/btnMemoryPin"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="固定"
+                android:focusable="true"
+                android:padding="8dp"
+                android:src="@drawable/ic_memory_pin"
+                app:tint="?attr/colorOnSurfaceVariant" />
+
+            <ImageView
+                android:id="@+id/btnMemoryEdit"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="编辑"
+                android:focusable="true"
+                android:padding="8dp"
+                android:src="@drawable/ic_memory_edit"
+                app:tint="?attr/colorOnSurfaceVariant" />
+
+            <ImageView
+                android:id="@+id/btnMemoryDelete"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="删除"
+                android:focusable="true"
+                android:padding="8dp"
+                android:src="@drawable/ic_memory_delete"
+                app:tint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
+
+        <!-- 启用开关：独立一行放最底，避免与标题抢视觉重心。
+             停用的记忆在列表里要**一眼看出来**，所以在开关旁给一句状态说明。 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switchMemoryItem"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="30dp"
+                android:text="参与检索"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

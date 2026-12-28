@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    新建 OpenAI 配置对话框。
+
+    与普通的单输入框 prompt 不同：这里要先给出**拉取模型所需的两个参数**
+    （Base URL / API Key），再点「获取模型」多选；拉不到时也可手填模型名。
+
+    字段顺序刻意与「展开的档案编辑器」一致（Base URL → API Key → 模型名），
+    用户在两处看到同一套顺序，不需要重新建立心智。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/dialog_padding_horizontal"
+    android:paddingTop="@dimen/dialog_padding_vertical"
+    android:paddingEnd="@dimen/dialog_padding_horizontal"
+    android:paddingBottom="@dimen/dialog_padding_vertical">
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilNewBaseUrl"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/settings_new_base_url">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etNewBaseUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textUri"
+            android:maxLines="1"
+            android:textSize="14sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilNewApiKey"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:hint="@string/settings_new_api_key">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etNewApiKey"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="textPassword"
+            android:maxLines="1"
+            android:textSize="14sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- 获取模型：拉到就弹多选；拉不到弹错误但**不关本对话框**，让用户改 URL 再试 -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnNewFetchModels"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/settings_fetch_models"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/tvNewFetchHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="@string/settings_new_fetch_hint"
+        android:textSize="12sp"
+        android:textColor="?android:attr/textColorSecondary" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilNewModel"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:hint="@string/settings_new_model_name">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etNewModel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="text"
+            android:maxLines="1"
+            android:textSize="14sp" />
+    </com.google.android.material.textfield.TextInputLayout>
+</LinearLayout>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>浏览器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        /* 配色变量：默认深色，prefers-color-scheme: light 时整体切浅色。
+           起始页是 file:// 资源，无法读 App 内主题偏好，故跟随系统日夜模式。 */
+        :root {
+            --bg: #121018;
+            --fg: #f0edf8;
+            --title: #f7f5fc;
+            --input-bg: #1c1927;
+            --input-border: #383349;
+            --input-fg: #ffffff;
+            --placeholder: #928ba8;
+            --btn-border: #383349;
+            --btn-fg: #e2dff0;
+            --accent: #846aff;
+            --nav-active: rgba(255, 255, 255, 0.1);
+        }
+        @media (prefers-color-scheme: light) {
+            :root {
+                --bg: #f6f5fa;
+                --fg: #1b1a22;
+                --title: #14131a;
+                --input-bg: #ffffff;
+                --input-border: #cfcadb;
+                --input-fg: #1b1a22;
+                --placeholder: #8a849a;
+                --btn-border: #cfcadb;
+                --btn-fg: #2a2735;
+                --accent: #6f52ff;
+                --nav-active: rgba(0, 0, 0, 0.08);
+            }
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+            /* 垂直水平居中全部内容 */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0 24px;
+        }
+
+        .nav-btn {
+            position: fixed;
+            /* 顶部安全区：viewport-fit=cover 后 env() 可用，
+               与 WebView 的窗口 inset 对齐，不需要原生再注入。 */
+            top: env(safe-area-inset-top, 0px);
+            left: 12px;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            border-radius: 12px;
+            color: var(--fg);
+            cursor: pointer;
+            z-index: 10;
+            transition: background 0.2s ease;
+        }
+        .nav-btn:active {
+            background: var(--nav-active);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 520px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 36px;
+        }
+
+        .title {
+            font-size: 44px;
+            font-weight: 600;
+            color: var(--title);
+            letter-spacing: 2px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 20px 22px;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 16px;
+            font-size: 18px;
+            color: var(--input-fg);
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        .search-input::placeholder {
+            color: var(--placeholder);
+        }
+        /* 聚焦输入框，边框发光 */
+        .search-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(132,106,255,0.18);
+        }
+
+        .btn-go {
+            padding: 14px 52px;
+            border: 1px solid var(--btn-border);
+            background-color: transparent;
+            color: var(--btn-fg);
+            border-radius: 999px;
+            font-size: 19px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-go:hover {
+            background-color: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            box-shadow: 0 8px 20px rgba(132,106,255,0.25);
+        }
+
+        /* 移动端补充：按下态替代 hover，并去掉点击高亮 */
+        .btn-go:active {
+            background-color: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+</head>
+<body>
+    <!-- 左上角汉堡：打开侧滑抽屉（仅抽屉模式有意义；底栏模式调用无效）。
+         起始页是我们自己的页面，所以能在这里放导航入口；
+         进入具体网站后就没有了（那时靠系统返回键或手势回退）。 -->
+    <button class="nav-btn" id="navBtn" aria-label="打开导航菜单">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+    </button>
+
+    <div class="container">
+        <h1 class="title">浏览器</h1>
+        <input class="search-input" id="homeInput" placeholder="输入网址或搜索内容" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button class="btn-go" id="homeGo">前往</button>
+    </div>
+
+    <script>
+        // 汉堡按钮 → 原生开抽屉。
+        // 底栏模式下导航由底栏承担，这里不该再显示汉堡（重复入口），故按模式显隐。
+        (function () {
+            var btn = document.getElementById("navBtn");
+            var drawerMode = true;
+            try {
+                if (window.McpHome && window.McpHome.isDrawerMode) drawerMode = window.McpHome.isDrawerMode();
+            } catch (e) { /* 桥不可用则保持显示 */ }
+            if (!drawerMode) btn.style.display = "none";
+            btn.addEventListener("click", function () {
+                if (window.McpHome && window.McpHome.openDrawer) window.McpHome.openDrawer();
+            });
+        })();
+
+        // 起始页唯一的原生交互：把输入内容交给 Android 侧解析
+        // （McpHome 由 MainActivity.HomeBridge 注入；网址直接打开，其余当搜索词）
+        function submitHome() {
+            var el = document.getElementById('homeInput');
+            var v = el && el.value ? el.value.trim() : '';
+            if (!v) {
+                if (el) el.focus();
+                return;
+            }
+            if (window.McpHome && window.McpHome.go) window.McpHome.go(v);
+        }
+        document.getElementById('homeGo').addEventListener('click', submitHome);
+        document.getElementById('homeInput').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.keyCode === 13) {
+                e.preventDefault();
+                submitHome();
+            }
+        });
+        // 进入起始页自动聚焦（拿不到焦点也无副作用，部分 ROM 需用户手势才允许弹输入法）
+        window.addEventListener('load', function () {
+            var el = document.getElementById('homeInput');
+            if (el) { try { el.focus(); } catch (err) { } }
+        });
+    </script>
+</body>
+</html>

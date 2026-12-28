@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 语音合成 · audio
+
+     卡片按「用户此刻要回答的三个问题」切成三小节，而不是把八个控件平铺：
+       ① 输出方式 —— 要不要读、用云端还是系统离线（二选一，互斥）
+       ② 云端接口 —— 端点 / Key（协议由 host 自动判定，不设开关）
+       ③ 音色与参数 —— 音色 / 模型 / 风格 / 去 Markdown
+
+     为什么这么切：原先是 2 个开关 + 5 个输入框 + 3 行状态一路平铺，
+     用户看不出「哪些只需在云端模式下填」「哪些字段当前协议根本不用」，
+     只能逐个试。分节后每节只露当前形态下真正生效的控件（显隐由 SettingsFragment 的
+     applyAudioFieldsEnabled 控制），文案里也直接写出该协议的名字与默认值。
+
+     协议判定（AuthPrefs.audioTtsProtocolOf）：
+       api.deepseek.com   → DeepSeek 原生 /v1/tools/tts
+       api.xiaomimimo.com → MiMo chat 方言 /chat/completions
+       其它任何 host       → 标准 OpenAI /v1/audio/speech
+     端点留空 = DeepSeek 原生。接新厂商只需填 URL，不必再加开关。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/SettingsCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_audio_section_title" />
+
+        <!-- ═══════════ ① 输出方式 ═══════════ -->
+        <!-- 标题与第一个小节之间不画分割线：线是「两个同级小节之间」的分隔符，
+             画在标题下面就变成两张卡的视觉暗示（general 卡也是标题直接接小节）。 -->
+        <TextView
+            style="@style/SettingsCardSubtitle"
+            android:layout_marginTop="14dp"
+            android:text="@string/settings_audio_group_output" />
+
+        <!-- 两个开关走 SettingsRow 三件套（与 web 卡一致）：左列标题+说明、右列开关。
+             原先直接放 MaterialSwitch 并给 4/8dp marginTop —— 开关自身有 48dp 最小高度，
+             两条加起来在屏幕上就是近百 px 的死白，标题到第一个开关之间更夸张。 -->
+        <LinearLayout
+            style="@style/SettingsRow">
+
+            <LinearLayout
+                style="@style/SettingsRowText">
+
+                <TextView
+                    style="@style/SettingsStatus"
+                    android:text="@string/settings_audio_tts_switch" />
+
+                <TextView
+                    style="@style/SettingsHint"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/settings_audio_tts_switch_desc" />
+            </LinearLayout>
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swAudioTts"
+                style="@style/SettingsSwitch" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/SettingsRow">
+
+            <LinearLayout
+                style="@style/SettingsRowText">
+
+                <TextView
+                    style="@style/SettingsStatus"
+                    android:text="@string/settings_audio_system_switch" />
+
+                <TextView
+                    style="@style/SettingsHint"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/settings_audio_system_switch_desc" />
+            </LinearLayout>
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swAudioUseSystemTts"
+                style="@style/SettingsSwitch" />
+        </LinearLayout>
+
+        <!-- 关闭态说明：紧贴「输出方式」小节之后，而不是漂在卡片最底部。
+             原先放在末尾 + marginTop=10dp，屏幕上看就是一段孤立的灰字，
+             与它解释的那两个开关隔了整个卡片。 -->
+        <TextView
+            android:id="@+id/tvAudioTtsOffHint"
+            style="@style/SettingsHint"
+            android:layout_marginTop="4dp"
+            android:text="" />
+
+        <!-- ═══════════ ② 云端接口 ═══════════ -->
+        <!-- 系统 TTS 模式下整节隐藏：这些字段一个都不会被读（见 AudioTools），
+             留着禁用只会让人反复确认「是不是我没填对」。 -->
+        <LinearLayout
+            android:id="@+id/audioCloudSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <View style="@style/SettingsDivider" />
+
+            <TextView
+                style="@style/SettingsCardSubtitle"
+                android:text="@string/settings_audio_group_cloud" />
+
+            <TextView
+                style="@style/SettingsHint"
+                android:layout_marginTop="4dp"
+                android:text="@string/settings_audio_endpoint_short" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilAudioTtsEndpoint"
+                style="@style/SettingsField"
+                android:layout_marginTop="8dp"
+                android:hint="@string/settings_audio_tts_endpoint">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etAudioTtsEndpoint"
+                    style="@style/SettingsFieldInput"
+                    android:inputType="textUri" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- 协议实时判定结果：填完 URL 就能看到会走哪条分支 -->
+            <TextView
+                android:id="@+id/tvAudioTtsProtocolHint"
+                style="@style/SettingsHint"
+                android:layout_marginTop="4dp"
+                android:text="" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilAudioTtsApiKey"
+                style="@style/SettingsField"
+                android:layout_marginTop="8dp"
+                android:hint="@string/settings_audio_tts_api_key">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etAudioTtsApiKey"
+                    style="@style/SettingsFieldInput"
+                    android:inputType="textPassword" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- 与联网卡同构的「当前用的是哪把 Key」状态行 -->
+            <TextView
+                android:id="@+id/tvAudioTtsKeyHint"
+                style="@style/SettingsHint"
+                android:layout_marginTop="8dp"
+                android:text="" />
+        </LinearLayout>
+
+        <!-- ═══════════ ③ 音色与参数 ═══════════ -->
+        <LinearLayout
+            android:id="@+id/audioParamsSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <View style="@style/SettingsDivider" />
+
+            <TextView
+                style="@style/SettingsCardSubtitle"
+                android:text="@string/settings_audio_group_params" />
+
+            <!-- 音色：标签由代码按当前协议动态替换（白名单随协议完全不同） -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilAudioTtsVoice"
+                style="@style/SettingsField"
+                android:layout_marginTop="8dp"
+                android:hint="@string/settings_audio_voice_free">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etAudioTtsVoice"
+                    style="@style/SettingsFieldInput"
+                    android:inputType="text" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- 模型名：MiMo 必填、OpenAI 系可省、DeepSeek 原生完全不读 -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilAudioTtsModel"
+                style="@style/SettingsField"
+                android:layout_marginTop="8dp"
+                android:hint="@string/settings_audio_model_openai">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etAudioTtsModel"
+                    style="@style/SettingsFieldInput"
+                    android:inputType="text" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- 风格指令：只有 MiMo 读（DeepSeek 原生 / OpenAI 都没有这个参数） -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilAudioTtsStyle"
+                style="@style/SettingsField"
+                android:layout_marginTop="8dp"
+                android:hint="@string/settings_audio_style_mimo">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etAudioTtsStyle"
+                    style="@style/SettingsFieldInput"
+                    android:inputType="text" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- 去 Markdown：只有 DeepSeek 原生 TTS 的 filter_markdown 字段吃它 -->
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/swAudioTtsFilterMarkdown"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/settings_audio_filter_markdown" />
+        </LinearLayout>
+
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

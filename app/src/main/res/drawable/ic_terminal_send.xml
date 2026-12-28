@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorOnPrimaryContainer">
+    <!-- 终端提示符 + 光标：与「终端」语义一致，比通用箭头更贴题 -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M4,6.5L9.5,12L4,17.5L5.4,18.9L12.3,12L5.4,5.1L4,6.5Z" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M12.5,17h7v2h-7z" />
+</vector>

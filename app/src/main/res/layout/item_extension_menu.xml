@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginStart="6dp"
+        android:layout_marginEnd="6dp"
+        android:layout_marginTop="1dp"
+        android:layout_marginBottom="1dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_extension_menu_item"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp">
+
+        <!-- 图标从"留给以后"变成真的用上：五项各有一个语义图标，
+             比纯文字更容易在毛玻璃面板里被一眼扫到（面板透明度高时文字对比度会弱一点）。 -->
+        <ImageView
+            android:id="@+id/ivExtensionIcon"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="12dp"
+            android:alpha="0.78"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:tint="?attr/colorOnSurfaceVariant" />
+
+        <TextView
+            android:id="@+id/tvExtensionLabel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="14sp"
+            android:textStyle="normal"
+            android:maxLines="1" />
+    </LinearLayout>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「扩展」下拉菜单的承载布局。
+
+  为什么是一层全屏 FrameLayout 而不是直接给 Dialog 一个 wrap_content 的卡片：
+    · 毛玻璃要用 Window.setBackgroundBlurRadius（API 31+），这个 API 只能作用在
+      **整个窗口**上；窗口若只有卡片大小，模糊区域会被裁成卡片形状（圆角变直角）。
+    · 所以窗口做成全屏透明，卡片在窗口内按锚点定位，模糊铺满整窗、卡片再裁圆角。
+    · 点击卡片以外的空白关闭：根布局可点击，卡片及其子 View 会先消费自己的触摸。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/menuRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:clickable="true"
+    android:focusable="true">
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/menuCard"
+        android:layout_width="@dimen/extension_menu_width"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:visibility="invisible"
+        app:cardBackgroundColor="@color/extension_menu_glass"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="18dp"
+        app:strokeColor="@color/extension_menu_stroke"
+        app:strokeWidth="1dp">
+
+        <!-- 菜单项容器不铺 bg_glass_sheen：那是一张矩形渐变 drawable，铺在没有圆角
+             裁剪的 LinearLayout 上，四角/下沿会隐约透出一个矩形轮廓。
+             玻璃质感由卡片的 cardBackgroundColor + 1dp 描边 + 系统窗口模糊提供，已经足够；
+             按压高亮改由每一项的 bg_extension_menu_item 圆角胶囊承担。 -->
+        <LinearLayout
+            android:id="@+id/menuItems"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp" />
+    </com.google.android.material.card.MaterialCardView>
+
+</FrameLayout>

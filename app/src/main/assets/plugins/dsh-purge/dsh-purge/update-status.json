@@ -1,0 +1,8 @@
+{
+  "runningVersion": "1.7.25",
+  "installedVersion": "",
+  "reconciliationError": "无法唯一确定当前 profile；请传入 --profile，或设置 DSH_PROFILE / PURGE_PROFILE_DIR",
+  "checkedAt": "2026-11-29T08:06:43.986Z",
+  "hasUpdate": null,
+  "error": "无法读取社区发行列表：读取发行列表超时；releases.atom 降级失败：更新网络连接失败（EPROTO，尝试 1 次），请检查更新代理或网络；GitHub 当前正式版为 1.7.25，本次未确认可安装的版本"
+}

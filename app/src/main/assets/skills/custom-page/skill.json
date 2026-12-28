@@ -1,0 +1,8 @@
+{
+  "name": "custom-page",
+  "version": "3.1.0",
+  "description": "自定义页面开发指南（v3.1，对着源码逐条核过并实测跑通）：在 filesDir/pages/<id>/ 下写 HTML 得到 App 内独立页面；含 AppBridge 十一个接口、安全区的真实做法（Android WebView 没有 env，要问宿主 safeArea + 接 __dshSafeArea，返回值带 source 标明走的是 insets 还是系统资源兜底）、槽位透传 CSS 与宿主自动挂载、fixed 包含块、九种面板节点、槽位名自由约定、踩坑表、可复制模板与验收清单",
+  "author": "toolbox",
+  "requires": [],
+  "scripts": []
+}

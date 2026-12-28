@@ -1,0 +1,220 @@
+{
+  "name": "playwright-browser",
+  "version": "1.0.0",
+  "description": "基于 Playwright(Python) 的无头浏览器自动化：打开网页、截图、提取正文、执行 JS、表单交互、导出 PDF。运行在 Debian PRoot(arm64)，内置单进程启动参数以适配 PRoot 环境。",
+  "author": "MCP Agent",
+  "minApp": "",
+  "requires": [],
+  "scripts": [
+    {
+      "name": "open",
+      "description": "打开指定 URL，返回页面标题、最终 URL，可选同时提取正文纯文本",
+      "entry": "scripts/open.py",
+      "interpreter": "python3",
+      "timeout": 120,
+      "params": [
+        {
+          "name": "url",
+          "type": "string",
+          "description": "要打开的网页地址",
+          "required": true
+        },
+        {
+          "name": "wait_until",
+          "type": "string",
+          "description": "等待策略：load(默认)/domcontentloaded/networkidle/commit",
+          "required": false
+        },
+        {
+          "name": "timeout_ms",
+          "type": "integer",
+          "description": "导航超时毫秒，默认 30000",
+          "required": false
+        },
+        {
+          "name": "text",
+          "type": "boolean",
+          "description": "是否同时返回 body 纯文本，默认 false",
+          "required": false
+        },
+        {
+          "name": "max_chars",
+          "type": "integer",
+          "description": "文本最大字符数，默认 8000",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "screenshot",
+      "description": "对页面或指定元素截图，保存为 PNG 文件并返回路径",
+      "entry": "scripts/screenshot.py",
+      "interpreter": "python3",
+      "timeout": 120,
+      "params": [
+        {
+          "name": "url",
+          "type": "string",
+          "description": "要截图的网页地址",
+          "required": true
+        },
+        {
+          "name": "output",
+          "type": "string",
+          "description": "输出 PNG 路径；留空则自动生成到 /sdcard/Download",
+          "required": false
+        },
+        {
+          "name": "selector",
+          "type": "string",
+          "description": "只截取该 CSS 选择器匹配的元素；留空则截整页",
+          "required": false
+        },
+        {
+          "name": "full_page",
+          "type": "boolean",
+          "description": "是否整页截图（默认 true）",
+          "required": false
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "description": "视口宽度，默认 1280",
+          "required": false
+        },
+        {
+          "name": "height",
+          "type": "integer",
+          "description": "视口高度，默认 720",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "extract",
+      "description": "打开网页并提取正文为 Markdown（标题、链接、列表）或纯文本",
+      "entry": "scripts/extract.py",
+      "interpreter": "python3",
+      "timeout": 120,
+      "params": [
+        {
+          "name": "url",
+          "type": "string",
+          "description": "要提取的网页地址",
+          "required": true
+        },
+        {
+          "name": "selector",
+          "type": "string",
+          "description": "限定区域的 CSS 选择器，留空则自动选正文(article/main/body)",
+          "required": false
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "description": "输出格式：markdown(默认)/text/html",
+          "required": false
+        },
+        {
+          "name": "max_chars",
+          "type": "integer",
+          "description": "最大字符数，默认 12000",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "eval",
+      "description": "打开网页并执行一段 JavaScript 表达式，返回其结果",
+      "entry": "scripts/eval.py",
+      "interpreter": "python3",
+      "timeout": 120,
+      "params": [
+        {
+          "name": "url",
+          "type": "string",
+          "description": "要打开的网页地址",
+          "required": true
+        },
+        {
+          "name": "js",
+          "type": "string",
+          "description": "要执行的 JS 表达式/IIFE，需有返回值",
+          "required": true
+        },
+        {
+          "name": "timeout_ms",
+          "type": "integer",
+          "description": "导航超时毫秒，默认 30000",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "pdf",
+      "description": "打开网页并导出为 PDF 文件（仅 Chromium 无头模式支持）",
+      "entry": "scripts/pdf.py",
+      "interpreter": "python3",
+      "timeout": 120,
+      "params": [
+        {
+          "name": "url",
+          "type": "string",
+          "description": "要导出的网页地址",
+          "required": true
+        },
+        {
+          "name": "output",
+          "type": "string",
+          "description": "输出 PDF 路径；留空自动生成到 /sdcard/Download",
+          "required": false
+        },
+        {
+          "name": "format",
+          "type": "string",
+          "description": "纸张格式：A4(默认)/Letter/Legal/A3",
+          "required": false
+        },
+        {
+          "name": "landscape",
+          "type": "boolean",
+          "description": "是否横向，默认 false",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "interact",
+      "description": "打开网页并按步骤执行交互动作（点击/输入/等待/跳转/按键），最后可选截图；步骤用 JSON 数组描述",
+      "entry": "scripts/interact.py",
+      "interpreter": "python3",
+      "timeout": 180,
+      "params": [
+        {
+          "name": "url",
+          "type": "string",
+          "description": "起始网页地址",
+          "required": true
+        },
+        {
+          "name": "steps",
+          "type": "string",
+          "description": "JSON 数组，每步形如 {\"action\":\"click|fill|wait|goto|press|screenshot\",\"selector\":\"...\",\"value\":\"...\",\"ms\":1000,\"url\":\"...\",\"output\":\"...\"}",
+          "required": true
+        },
+        {
+          "name": "screenshot",
+          "type": "string",
+          "description": "全部步骤完成后截整页图保存到此路径；留空不截",
+          "required": false
+        },
+        {
+          "name": "timeout_ms",
+          "type": "integer",
+          "description": "单步默认超时毫秒，默认 15000",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

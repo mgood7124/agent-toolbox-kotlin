@@ -1,0 +1,7 @@
+# 最小插件示例：一个模块，贡献两个工具。
+    # dsh 里这份文件叫 cordis.patch.yml，作用是把包挂进运行时的插件树；
+    # 宿主只读它的 id / name，用来识别「这个包里有哪些模块、哪些能移植」。
+    - insert:
+        - id: hello-tool
+          name: '@toolbox-examples/hello-tool'
+    

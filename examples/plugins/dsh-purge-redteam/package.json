@@ -1,0 +1,25 @@
+{
+  "name": "@toolbox/dsh-purge-redteam",
+  "version": "0.1.0",
+  "description": "红队作战资产库：资产/端口/漏洞/凭据/访问/WebShell/隧道/证据全链路落库与计分，附带 23 份侦察与渗透技能",
+  "keywords": [
+    "redteam",
+    "recon",
+    "asset",
+    "dsh-plugin"
+  ],
+  "author": "mcp",
+  "license": "MIT",
+  "files": [
+    "cordis.patch.yml",
+    "rules.json",
+    "plugins/dsh-purge-redteam.json",
+    "scripts",
+    "skills"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

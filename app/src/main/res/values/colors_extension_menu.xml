@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+    <resources>
+        <!--
+          扩展菜单毛玻璃。
+
+          glass       —— 没有系统级模糊时的底（Android 11 及以下、或用户在系统里关了「窗口模糊」）。
+                         不透明度 86%，一块半透明卡片，靠 1dp 描边和卡片高光撑住"玻璃"观感，
+                         同时保证文字对比度。
+          glass_blur  —— 系统模糊生效时的底。背景的"糊"由窗口级 setBackgroundBlurRadius 负责，
+                         不靠卡片透出来。所以这里必须比 glass 更实（90%）：透得太狠会把窗口
+                         背后高对比的色块（如列表里那列紫色按钮）透成一块隐约的矩形，正是
+                         用户看到的那个方块。90% 只留极淡的通透感，色块透不上来，整体依旧是
+                         一张浮在模糊背景上的玻璃卡片。
+        -->
+        <color name="extension_menu_glass">#DCF6F3FC</color>
+        <color name="extension_menu_glass_blur">#E6F6F3FC</color>
+        <color name="extension_menu_stroke">#99DCD5EC</color>
+        <!-- 菜单项按压/长按高亮：浅色玻璃上用淡紫灰，低透明度只为"轻轻托一下"，
+             不用系统 colorControlHighlight 那种不透明白块（会在玻璃上显出矩形）。 -->
+        <color name="extension_menu_item_hl">#1A6F63A5</color>
+    </resources>

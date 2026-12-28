@@ -1,0 +1,2 @@
+# 脚本用 python3 解释器；PRoot rootfs 是 Debian minbase，未预装 python3。
+python3

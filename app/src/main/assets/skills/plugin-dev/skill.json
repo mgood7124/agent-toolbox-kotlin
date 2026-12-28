@@ -1,0 +1,51 @@
+{
+  "name": "plugin-dev",
+  "version": "3.2.0",
+  "description": "为本 App 编写插件的完整指南（v3.2，对着实现逐条核过）：能力声明全字段、三种 impl、provides 四类系统能力与 RPC 协议（含 call 分派）、钩子（只支持 before_call，改写用 rewrite）、9 种面板组件与硬上限、提示词与预设、plugin_* 管理工具、插件自带前端（默认收起 + ctx.store 记住用户选择；ctx 只有 effect/slots/store，迷你 React 只有 7 个 API，require 只有 react）、脚本执行契约（cd 插件根 + 按路径执行，__file__ 成立）、卸载纪律，以及把真实 dsh 插件原样跑起来的方法（含已验证的五个坑）；绑定两个脚本：dsh_probe 判断一个 dsh 插件能否加载，scaffold 生成能跑的骨架",
+  "author": "toolbox",
+  "requires": [],
+  "scripts": [
+    {
+      "name": "dsh_probe",
+      "description": "静态分析一个 dsh 插件目录（只读、不执行任何插件代码）：解析 package.json / cordis.patch.yml / plugins/*.json / mcp.json / LICENSE，输出可移植性评估 JSON，含 license、模块、工具契约、是否有 UI 或宿主改写痕迹、verdict 与 dropped 清单。用于判断一个 dsh 插件能不能在本 App 里加载",
+      "entry": "scripts/dsh_probe.py",
+      "interpreter": "python3",
+      "timeout": 60,
+      "params": [
+        {
+          "name": "plugin_dir",
+          "type": "string",
+          "description": "dsh 插件根目录的绝对路径（含 package.json / cordis.patch.yml 的那一层）",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "scaffold",
+      "description": "生成一个能直接加载的插件骨架（package.json / cordis.patch.yml / 能力声明 / 脚本）。kind=tool 只要工具，panel 附输入区面板，hook 附工具调用钩子，client 附浏览器端前端（默认收起 + ctx.store 记住用户选择），full 全都要。已存在的目录不会被覆盖",
+      "entry": "scripts/scaffold.py",
+      "interpreter": "python3",
+      "timeout": 30,
+      "params": [
+        {
+          "name": "plugin_id",
+          "type": "string",
+          "description": "插件目录名：字母数字与短横线，不超过 48 字符",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "description": "tool / panel / hook / client / full，默认 tool",
+          "required": false
+        },
+        {
+          "name": "root",
+          "type": "string",
+          "description": "插件根目录，默认 filesDir/plugins",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

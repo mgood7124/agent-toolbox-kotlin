@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 联网工具 · 搜索 / 抓取走哪条分支
+     语义：web_search / web_fetch 两个工具**始终存在**，本卡只决定它们的后端分支。
+     关 = 内置（Bing/DDG 搜索、本地 HTML 抓取）；开 = DeepSeek Search / Fetch（按次计费）。
+
+     与「语音合成」共用同一把 DeepSeek Key（同一域名、同一个 sk-...），所以两张卡的
+     Key 区块结构完全一致：一个输入框 + 一行「当前用的是哪把」的状态说明。
+     这里不再有「复用 API 档案 Key」开关——手填优先、没填就扫档案，口径只有一条。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/SettingsCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_web_deepseek_title" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_web_deepseek_hint" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swDeepSeekWebTools"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/settings_web_deepseek_enabled" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilDeepSeekWebApiKey"
+            style="@style/SettingsField"
+            android:hint="@string/settings_web_deepseek_api_key">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etDeepSeekWebApiKey"
+                style="@style/SettingsFieldInput"
+                android:inputType="textPassword" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:id="@+id/tvDeepSeekWebKeyHint"
+            style="@style/SettingsHint"
+            android:layout_marginTop="8dp"
+            android:text="" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

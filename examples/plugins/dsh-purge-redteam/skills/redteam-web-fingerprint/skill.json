@@ -1,0 +1,11 @@
+{
+  "name": "redteam-web-fingerprint",
+  "version": "1.0.0",
+  "description": "Web 服务指纹识别：框架、中间件、CMS、组件版本",
+  "author": "dsh-purge · MIT",
+  "minApp": "",
+  "requires": [],
+  "pipDependencies": [],
+  "aptDependencies": [],
+  "scripts": []
+}

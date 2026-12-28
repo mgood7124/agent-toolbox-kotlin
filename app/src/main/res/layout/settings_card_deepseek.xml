@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 模型与后端 分组 · deepseek
+     仅在选中 DeepSeek 逆向后端时显示。
+
+     改造要点：两个数值框并排时把「上下文窗口 (tokens)」「最大输入 (tokens)」
+     当 hint 用——半屏宽的框放不下这么长的 hint，文字会被截成「上下文窗…」，
+     用户分不清两个框谁是谁。现在用行内标签（SettingsRow 那一套）而不是 hint，
+     标签占满左侧、两个框固定 84dp，任何屏宽都读得全。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/SettingsCard"
+    android:id="@+id/deepseek_config"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_deepseek_section_title" />
+
+        <TextView
+            style="@style/SettingsCardSubtitle"
+            android:layout_marginTop="16dp"
+            android:text="@string/settings_deepseek_context_title" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_deepseek_context_hint" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/SettingsRowLabel"
+                android:text="@string/settings_deepseek_hint_context_window" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsRowInputLayout">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/ds_et_context_window"
+                    style="@style/SettingsRowInput" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/SettingsRowLabel"
+                android:text="@string/settings_deepseek_hint_max_input" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsRowInputLayout">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/ds_et_max_input"
+                    style="@style/SettingsRowInput" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

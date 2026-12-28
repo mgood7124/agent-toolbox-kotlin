@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 连接与服务 分组 · wechat
+     两张路径并存：原生直连（轻量、无常驻进程）与 Debian 官方插件（完整频道路由）。
+
+     改造要点：这张卡原先是一长串从上到下的控件——状态、说明、引导行、扫码按钮、
+     二维码、四枚网关按钮、开关、启停、清空账号——中间只有两根分隔线，
+     读不出「哪里是一条路径的结尾、哪里是另一条路径的开头」。
+     现在按「原生直连 / 消息网关 / 轮询与清理」切成三段，每段一个副标题，
+     说明文字紧跟自己的开关，四枚网关按钮间距统一（全部走 @style/SettingsButton）。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/SettingsCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_wechat_title" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_wechat_title_hint" />
+
+        <TextView
+            android:id="@+id/tvWeixinStatus"
+            style="@style/SettingsStatus"
+            android:layout_marginTop="10dp"
+            android:text="@string/settings_wechat_status" />
+
+        <TextView
+            android:id="@+id/tvWeixinHint"
+            style="@style/SettingsHint"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_wechat_hint" />
+
+        <View style="@style/SettingsDivider" />
+
+        <!-- ── 原生直连 ── -->
+        <TextView
+            style="@style/SettingsCardSubtitle"
+            android:text="@string/settings_wechat_direct_title" />
+
+        <!-- 会话引导：每页展示的会话数（1~10），写入引导自身的 wx_conv_guide 偏好 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                style="@style/SettingsRowLabel"
+                android:text="@string/settings_wechat_page_size" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsRowInputLayout">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etWeixinGuidePageSize"
+                    style="@style/SettingsRowInput"
+                    android:text="10" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnWeixinQr"
+            style="@style/SettingsButton"
+            android:text="@string/settings_wechat_qr" />
+
+        <ImageView
+            android:id="@+id/ivWeixinQr"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="10dp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvWeixinQrHint"
+            style="@style/SettingsHint"
+            android:layout_marginTop="8dp" />
+
+        <View style="@style/SettingsDivider" />
+
+        <!-- ── 消息网关：装环境 → 插件登录 → 启动网关，三步等高、左侧对齐文字 ── -->
+        <TextView
+            style="@style/SettingsCardSubtitle"
+            android:text="@string/settings_wechat_gateway_title" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnWeixinInstallProot"
+            style="@style/SettingsButton"
+            android:gravity="start|center_vertical"
+            android:text="@string/settings_wechat_step1" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnWeixinPluginLogin"
+            style="@style/SettingsButton"
+            android:gravity="start|center_vertical"
+            android:text="@string/settings_wechat_step2" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnWeixinGatewayStart"
+            style="@style/SettingsButton"
+            android:gravity="start|center_vertical"
+            android:text="@string/settings_wechat_step3" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnWeixinGatewayRestart"
+            style="@style/SettingsButton"
+            android:gravity="start|center_vertical"
+            android:text="@string/settings_wechat_restart" />
+
+        <View style="@style/SettingsDivider" />
+
+        <!-- ── 群聊 / 轮询 / 清理 ── -->
+        <TextView
+            style="@style/SettingsCardSubtitle"
+            android:text="@string/settings_wechat_loop_title" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swWeixinDmScope"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/settings_wechat_dm_scope" />
+
+        <TextView
+            android:id="@+id/tvWeixinLoopStatus"
+            style="@style/SettingsStatus"
+            android:layout_marginTop="10dp"
+            android:text="@string/settings_wechat_loop_status" />
+
+        <!-- 启停并排成一体：MaterialButtonToggleGroup 在这里只当视觉容器用，
+             点击后由 SettingsFragment 立刻 clearChecked()（保持「操作按钮」而非
+             「选中态」语义）。清空账号不属于启停，单独一行且走危险按钮样式。 -->
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/wxLoopGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            app:selectionRequired="false"
+            app:singleSelection="false">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnWeixinLoopStart"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_wechat_loop_start" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnWeixinLoopStop"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_wechat_loop_stop" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <!-- 清空账号会登出全部微信账号，不可撤销 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnWeixinClearAccounts"
+            style="@style/SettingsDangerButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/settings_wechat_clear_accounts" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

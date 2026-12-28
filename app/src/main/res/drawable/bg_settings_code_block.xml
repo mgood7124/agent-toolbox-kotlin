@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置页「只读预览 / 代码块」底色。
+     比起把长段 monospace 文本直接铺在卡片底色上，加一层略深的底 + 8dp 圆角后，
+     读者一眼能分出「这是预览内容」而不是「正文说明」。
+     颜色用主题角色（surfaceContainerHighest）而不是写死色值，深浅色主题自动跟随。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/colorSurfaceContainerHighest" />
+    <corners android:radius="8dp" />
+</shape>

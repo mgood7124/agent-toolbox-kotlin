@@ -1,0 +1,22 @@
+{
+  "name": "pwsh-web-bridge",
+  "version": "1.0.0",
+  "description": "在 Windows 上不装任何第三方软件，仅用 PowerShell 内置 .NET 启动本地 Web 服务，桥接浏览器与终端命令。 默认 HTTPS（TcpListener + SslStream + 自签证书，不明文传输）；另有 HTTP 代理、WS 终端、一键启动、serve（启动+打印本机地址）。 支持 -Bind（默认 127.0.0.1，可绑局域网 IP）和端口避让。含 Token 校验、命令白名单。 证书统一由安卓设备管理（同一份 p12，CN=2410DPN6CC MCP Web）。",
+  "author": "mcp",
+  "scripts": [
+    {
+      "name": "http_proxy",
+      "description": "输出 pwsh-web-bridge 的 PowerShell 模板源码（which=https|http|ws|start|serve，默认 https）。agent 拿到后用 web_write_file 写到用户 Windows 挂载目录，用户运行即可。 which=cert 输出 p12 的 base64。",
+      "entry": "scripts/show.sh",
+      "interpreter": "bash",
+      "params": [
+        {
+          "name": "which",
+          "type": "string",
+          "description": "要输出的模板：https（HTTPS 代理，默认）/ http（明文，仅调试）/ ws（WS 终端）/ start / serve；默认 https",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

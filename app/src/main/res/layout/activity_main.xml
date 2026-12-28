@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.mcp.EdgeDrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- 主内容区（抽屉关闭时可见）。注意：DrawerLayout 的直接子 View 必须只有
+         「内容」和「抽屉」两类，且抽屉需带 layout_gravity；此 FrameLayout 即内容。 -->
+    <FrameLayout
+        android:id="@+id/main_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+    <!-- 内容区 -->
+    <FrameLayout
+        android:id="@+id/content_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/app_surface_page">
+
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/nav_host"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
+
+    <!-- 内嵌浏览器视图：默认隐藏，由会话窗口标题栏右侧按钮进入。
+         结构：页面区（FrameLayout）挂 WebView + 主页覆盖层（居中地址栏，仅主页可见）+
+         FAB + 操作菜单。顶部状态栏/底部底栏安全区由 MainActivity 动态 padding。
+         开发者工具（Eruda 抓包/调试）由 AI 通过 browser_devtools 工具开关，默认关闭不注入不抓包 -->
+    <FrameLayout
+        android:id="@+id/browser_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="invisible">
+
+        <!-- 页面区：WebView attach 至此（底层），主页覆盖层/FAB/操作菜单悬浮其上 -->
+        <FrameLayout
+            android:id="@+id/browser_content"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <!-- 起始页（主页）容器：内容由 assets/browser_home.html 渲染（深色卡片式起始页），
+                 显示/隐藏由 updateBrowserHomeState 控制，WebView 由 MainActivity.ensureHomeWeb 懒创建。
+                 这里刻意不写 <WebView>：冷启动时在 inflate 阶段构造 WebView 会与系统恢复
+                 DialogFragment 的 WebView 工厂初始化撞车（见 MainActivity.onCreate 注释）。 -->
+            <FrameLayout
+                android:id="@+id/home_overlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#121018" />
+
+            <!-- 浏览器操作菜单：点击可拖动 FAB 展开/收起 -->
+            <!--
+              设计说明（2026-11 重做）：
+              旧版是 7 个 MaterialButton 竖排，等宽居中文案，视觉上像七个方块堆叠，
+              而且「后退/前进」这种一瞬间的动作和「窗口切换」这种开面板的动作混在一起。
+              现在按 Material 3 的 list item 规范重排：
+                · 统一行高 48dp、左图标 24dp、文字 14sp，行间无分割线但用 ripple 表达可点；
+                · 用两段小标题（导航 / 视图）把 7 项分组，小标题用 11sp 大写字距，弱化存在感；
+                · 「开发者工具」带状态圆点：开启抓包时亮绿点，一眼能看出当前是否在抓包；
+                · 「自动化窗口」单独放在底部并用主题色图标，表示它跳出当前浏览上下文。
+              为什么不用 PopupMenu：气泡菜单无法放状态圆点，也不便随 FAB 位置定位。
+            -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/browser_menu"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="96dp"
+                android:visibility="gone"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="12dp"
+                app:strokeWidth="0dp">
+
+                <!-- 宽度 236dp：七项里最长的是「回到起始页」（5 字），
+                     再宽只会在右侧留下一条无意义的空白。 -->
+                <LinearLayout
+                    android:layout_width="236dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingVertical="6dp">
+
+                    <!-- ── 快捷操作条：后退 / 前进 / 刷新 / 起始页 ──
+                         这四项是浏览时的高频动作，每轮都要在列表里找一次太累，
+                         改成一行等宽图标按钮：一眼看全、一指可点、不占纵向空间。
+                         左边距 8dp 与列表行对齐，内部再各留 4dp，四个按钮正好铺满 236dp。 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp">
+
+                        <LinearLayout
+                            android:id="@+id/menu_back"
+                            style="@style/BrowserMenuQuickAction"
+                            android:contentDescription="后退">
+                            <ImageView
+                                style="@style/BrowserMenuQuickIcon"
+                                android:src="@drawable/ic_back"
+                                android:contentDescription="@null" />
+                            <TextView
+                                style="@style/BrowserMenuQuickLabel"
+                                android:text="后退" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/menu_forward"
+                            style="@style/BrowserMenuQuickAction"
+                            android:contentDescription="前进">
+                            <ImageView
+                                style="@style/BrowserMenuQuickIcon"
+                                android:src="@drawable/ic_forward"
+                                android:contentDescription="@null" />
+                            <TextView
+                                style="@style/BrowserMenuQuickLabel"
+                                android:text="前进" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/menu_reload"
+                            style="@style/BrowserMenuQuickAction"
+                            android:contentDescription="刷新">
+                            <ImageView
+                                style="@style/BrowserMenuQuickIcon"
+                                android:src="@drawable/ic_refresh"
+                                android:contentDescription="@null" />
+                            <TextView
+                                style="@style/BrowserMenuQuickLabel"
+                                android:text="刷新" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/menu_home"
+                            style="@style/BrowserMenuQuickAction"
+                            android:contentDescription="回到起始页">
+                            <ImageView
+                                style="@style/BrowserMenuQuickIcon"
+                                android:src="@drawable/ic_home"
+                                android:contentDescription="@null" />
+                            <TextView
+                                style="@style/BrowserMenuQuickLabel"
+                                android:text="起始页" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View style="@style/BrowserMenuDivider" />
+
+                    <TextView
+                        style="@style/BrowserMenuItemHeader"
+                        android:text="视图" />
+
+                    <LinearLayout
+                        android:id="@+id/menu_windows"
+                        style="@style/BrowserMenuItem">
+                        <ImageView
+                            style="@style/BrowserMenuItemIcon"
+                            android:src="@drawable/ic_windows"
+                            android:contentDescription="@null" />
+                        <TextView
+                            style="@style/BrowserMenuItemText"
+                            android:text="窗口切换" />
+                    </LinearLayout>
+
+                    <!-- 侧边栏入口：浏览页禁掉了左边缘侧滑（网页横滑优先），导航改由这里发起 -->
+                    <LinearLayout
+                        android:id="@+id/menu_drawer"
+                        style="@style/BrowserMenuItem">
+                        <ImageView
+                            style="@style/BrowserMenuItemIcon"
+                            android:src="@drawable/ic_menu"
+                            android:contentDescription="@null" />
+                        <TextView
+                            style="@style/BrowserMenuItemText"
+                            android:text="侧边栏" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/menu_devtools"
+                        style="@style/BrowserMenuItem">
+                        <ImageView
+                            style="@style/BrowserMenuItemIcon"
+                            android:src="@drawable/ic_console"
+                            android:contentDescription="@null" />
+                        <TextView
+                            style="@style/BrowserMenuItemText"
+                            android:text="开发者工具" />
+                        <!-- 状态圆点：抓包开启时亮起（MainActivity.updateDevLabel 控制） -->
+                        <View
+                            android:id="@+id/menu_devtools_dot"
+                            android:layout_width="7dp"
+                            android:layout_height="7dp"
+                            android:layout_marginEnd="14dp"
+                            android:background="@drawable/bg_status_dot"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <View style="@style/BrowserMenuDivider" />
+
+                    <!-- 自动化窗口：跳出当前浏览上下文的「出口」，整行跟随主题色，
+                         与上面那些就地操作区分开（图标也染成主题色，不再是一块灰底）。 -->
+                    <LinearLayout
+                        android:id="@+id/menu_automation"
+                        style="@style/BrowserMenuItem">
+                        <ImageView
+                            style="@style/BrowserMenuItemIcon"
+                            android:src="@drawable/ic_float_expand"
+                            android:tint="?attr/colorPrimary"
+                            android:contentDescription="@null" />
+                        <TextView
+                            style="@style/BrowserMenuItemText"
+                            android:text="自动化窗口"
+                            android:textColor="?attr/colorPrimary" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 可拖动操作 FAB：点击展开/收起浏览器操作菜单（颜色跟随主题，浅色/深色自动适配） -->
+            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                android:id="@+id/browser_fab"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="40dp"
+                android:contentDescription="浏览器操作"
+                android:src="@drawable/ic_windows" />
+        </FrameLayout>
+    </FrameLayout>
+
+    <!-- 经典底部导航栏：全宽、贴合屏幕底部，纯 Material 风格（含图标 + 文字），无侧边/底部留缝 -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottom_nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:elevation="8dp"
+        android:background="?attr/colorSurface"
+        app:itemRippleColor="@android:color/transparent"
+        app:itemIconTint="@color/bottom_nav_tint"
+        app:itemTextColor="@color/bottom_nav_tint"
+        app:menu="@menu/bottom_nav_menu" />
+
+    </FrameLayout>
+
+    <!-- ========== 侧滑抽屉导航 ==========
+         结构（自上而下）：
+           固定两项（会话 / 待办）→ 细线 → 历史会话列表（可滚动）→ 细线 → 「更多」（工具/日志/设置）
+         用自定义 LinearLayout 而非 NavigationView：中段的历史会话是动态 RecyclerView，
+         NavigationView 的 menu 撑不起这种「固定项 + 动态列表 + 固定项」的混合结构。
+         android:layout_gravity="start" 是 DrawerLayout 识别抽屉的必要条件。 -->
+    <LinearLayout
+        android:id="@+id/nav_drawer"
+        android:layout_width="290dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="?attr/colorSurface"
+        android:fitsSystemWindows="false"
+        android:orientation="vertical">
+
+        <!-- 顶部固定项：会话 / 待办 -->
+        <LinearLayout
+            android:id="@+id/drawer_top_items"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="8dp" />
+
+        <!-- 分区细线 -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginVertical="8dp"
+            android:background="?attr/colorOutline" />
+
+        <!-- 历史会话区标题 + 操作（新建 / 刷新） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/drawer_sessions_header"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <!-- 新建会话：与主列表的 FAB 同义，只是换成抽屉里的小图标 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/drawer_btn_new"
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/session_new_chat_desc"
+                app:icon="@drawable/ic_add"
+                app:iconTint="?attr/colorOnSurfaceVariant" />
+
+            <!-- 刷新列表：与主列表工具栏的刷新按钮同义 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/drawer_btn_refresh"
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/session_refresh_desc"
+                app:icon="@drawable/ic_refresh"
+                app:iconTint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
+
+        <!-- 历史会话列表（动态填充；空时显示提示） -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/drawer_session_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingBottom="8dp" />
+
+            <TextView
+                android:id="@+id/drawer_session_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:padding="20dp"
+                android:text="@string/session_list_empty"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- 归档会话：默认折叠。压缩/轮换后封存的旧对话、用户手动归档的会话都在这里，
+             主列表与上面的会话区都不显示它们。 -->
+        <LinearLayout
+            android:id="@+id/drawer_archive_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/drawer_archive_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp">
+
+                <TextView
+                    android:id="@+id/drawer_archive_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/drawer_archive_header"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/drawer_archive_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/drawer_archive_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"
+                android:paddingBottom="8dp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- 底部固定项：更多（工具 / 日志 / 设置，点击弹二级菜单） -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginVertical="8dp"
+            android:background="?attr/colorOutline" />
+
+        <LinearLayout
+            android:id="@+id/drawer_more_item"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="20dp">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_more"
+                app:tint="?attr/colorOnSurfaceVariant" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_weight="1"
+                android:text="@string/drawer_more"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="8dp" />
+    </LinearLayout>
+
+</com.mcp.EdgeDrawerLayout>

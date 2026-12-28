@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 模型与后端 分组 · 本地引擎（LiteRT / MNN）
+     独立成卡（原来附在「LLM 后端」卡里）。原来那张卡里「推理引擎」只是一个小标题，
+     于是「本地模型路径 / 导入 / 测试」看上去像云端后端的附属设置——实际上它是
+     完全独立的一条路径（不联网、模型放在手机里）。拆出来后标题即结论。
+     整张卡按后端显示/隐藏：id 仍叫 litert_config（切换逻辑沿用）。
+
+     改造要点：本卡内层用了 4/8/12/16dp 四档外边距，且缩进层级跳来跳去
+     （子区内的控件反而比子区容器少一级缩进），读不出「谁属于谁」。
+     现在引擎选择 → 子区 → 子区内控件，逐级缩进，间距只用 12dp（输入框）/
+     4dp（输入框说明）两档，与其它卡保持一致。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/litert_config"
+    style="@style/SettingsCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_local_engine" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_local_engine_hint" />
+
+        <!-- 引擎二选一：单选组放在卡片顶部，选完再看下面属于它的参数 -->
+        <RadioGroup
+            android:id="@+id/local_engine_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/local_rb_litert"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/settings_local_engine_litert" />
+
+            <RadioButton
+                android:id="@+id/local_rb_mnn"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="@string/settings_local_engine_mnn" />
+        </RadioGroup>
+
+        <!-- MNN 子区：模型目录 / 线程数 / 单轮上限 -->
+        <LinearLayout
+            android:id="@+id/mnn_sub_config"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsField"
+                android:layout_marginTop="4dp"
+                android:hint="@string/settings_mnn_model_dir">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/mnn_et_model_dir"
+                    style="@style/SettingsFieldInput"
+                    android:inputType="text" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                style="@style/SettingsHint"
+                android:layout_marginTop="4dp"
+                android:text="@string/settings_mnn_model_hint" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsField"
+                android:hint="@string/settings_mnn_threads">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/mnn_et_threads"
+                    style="@style/SettingsFieldInput"
+                    android:inputType="number" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsField"
+                android:hint="@string/settings_mnn_max_output">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/mnn_et_max_output"
+                    style="@style/SettingsFieldInput"
+                    android:inputType="number" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
+        <!-- LiteRT 子区：模型文件 / 采样温度 / 上下文窗口 / 算力档位 / 导入与测试 -->
+        <LinearLayout
+            android:id="@+id/litert_sub_config"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical">
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsField"
+                android:layout_marginTop="4dp"
+                android:hint="@string/settings_litert_model">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/litert_et_model"
+                    style="@style/SettingsFieldInput"
+                    android:inputType="text" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                style="@style/SettingsHint"
+                android:layout_marginTop="4dp"
+                android:text="@string/settings_litert_model_hint" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsField"
+                android:hint="@string/settings_litert_temp">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/litert_et_temp"
+                    style="@style/SettingsFieldInput"
+                    android:inputType="numberDecimal" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/SettingsField"
+                android:hint="@string/settings_litert_max_tokens">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/litert_et_max_tokens"
+                    style="@style/SettingsFieldInput"
+                    android:inputType="number" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <TextView
+                style="@style/SettingsCardSubtitle"
+                android:layout_marginTop="16dp"
+                android:text="@string/settings_litert_backend" />
+
+            <RadioGroup
+                android:id="@+id/litert_backend_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <RadioButton
+                    android:id="@+id/litert_rb_cpu"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="CPU" />
+
+                <RadioButton
+                    android:id="@+id/litert_rb_gpu"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:text="GPU" />
+
+                <RadioButton
+                    android:id="@+id/litert_rb_npu"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:text="NPU" />
+            </RadioGroup>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_litert_import"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/settings_litert_import" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_litert_test"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/settings_litert_test" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Plugin page (English).
+
+  只覆盖插件页：其它页面尚未做多语言，缺 key 时 Android 会自动回退到 values/（中文），
+  因此这里只放本页真正用到的字符串，不复制整份中文资源。
+-->
+<resources>
+    <string name="plugin_title">Plugins</string>
+    <string name="plugin_back">Back</string>
+    <string name="plugin_import">Import</string>
+    <string name="plugin_reload">Rescan</string>
+    <string name="plugin_hint">Plugin directory: %1$s\nOnly folders with package.json or cordis.patch.yml are recognized. Imported plugins must be enabled manually.</string>
+    <string name="plugin_empty">No plugins yet\nUse “Import” to add a folder, or let the model call reload_plugins</string>
+    <string name="plugin_status">%1$d modules · %2$d tools · %3$s</string>
+    <string name="plugin_status_builtin">%1$d modules · %2$d tools · %3$s · built-in</string>
+    <string name="plugin_ui_hint">UI switches are on the dsh-purge-community-ui page</string>
+    <string name="plugin_granular_title">Per-item switches (off = not applied; toggle back anytime)</string>
+    <string name="plugin_granular_none">This plugin has nothing to toggle individually</string>
+    <string name="plugin_granular_item">%1$s</string>
+    <string name="plugin_granular_off_count">%1$d item(s) switched off</string>
+    <string name="plugin_granular_kind_slot">UI entry</string>
+    <string name="plugin_granular_kind_tool">Tools</string>
+    <string name="plugin_granular_kind_skill">Skills</string>
+    <string name="plugin_granular_kind_mcp">MCP</string>
+    <string name="plugin_granular_kind_panel">Panels</string>
+    <string name="plugin_granular_kind_hook">Hooks</string>
+    <string name="plugin_granular_kind_prompt">Prompt sections</string>
+    <string name="plugin_enabled">Enabled</string>
+    <string name="plugin_disabled">Not enabled</string>
+    <string name="plugin_version_unknown">v?</string>
+    <string name="plugin_no_desc">No description</string>
+    <string name="plugin_no_modules">No patch modules; capability files under plugins/*.json are still required</string>
+    <string name="plugin_platform_disabled"> (platform-disabled)</string>
+    <string name="plugin_missing_cap"> · missing capability file</string>
+    <string name="plugin_toggle_show">Details</string>
+    <string name="plugin_toggle_hide">Collapse</string>
+    <string name="plugin_detail_tools">Tools: %1$s</string>
+    <string name="plugin_detail_skills">Skills: %1$s</string>
+    <string name="plugin_detail_mcp">MCP: %1$s</string>
+    <string name="plugin_detail_ui">Panels: %1$d (input area)</string>
+    <string name="plugin_detail_ui_page">Panels: %1$d (Extensions menu → Plugin panels)</string>
+    <string name="plugin_detail_hooks">⚠ Can intercept tools: %1$d hook(s) → %2$s</string>
+    <string name="plugin_detail_provides">🔌 Provides system capability: %1$s</string>
+    <string name="plugin_detail_provides_pending">⏳ Missing: %1$s</string>
+    <string name="plugin_detail_sections">🧩 Own prompt sections: %1$d (toggle each in Prompt blocks)</string>
+    <string name="plugin_state_pending">waiting for dependencies</string>
+    <string name="plugin_state_failed">failed to load</string>
+    <string name="plugin_detail_prompt">📝 Plugin notes (injected into the system prompt; turn off the PLUGIN prompt block to disable):
+%1$s</string>
+    <string name="plugin_hooks_all">all tools (including run_bash)</string>
+    <string name="plugin_enable_hook_warning">Warning: this plugin declares %1$d tool-call hook(s). Once enabled it can intercept, block or rewrite calls to other tools (including run_bash). Only enable plugins you trust.</string>
+    <string name="plugin_enable_provides_warning">CRITICAL: this plugin can provide a system capability. Once active it replaces the corresponding backend and changes how every related tool behaves. Only enable plugins from sources you fully trust.</string>
+        <string name="plugin_enable_grant_warning">Enabling will grant these high-risk capabilities: %1$s. Once granted, the plugin scripts take over the corresponding execution path (for example, commands no longer run on this device but are handed to the plugin). Disabling the plugin revokes the grant; uninstalling clears it, so a reinstall asks again.</string>
+    <string name="plugin_detail_path">Path: %1$s</string>
+    <string name="plugin_detail_license">License: %1$s</string>
+    <string name="plugin_detail_license_none">not declared (not redistributable)</string>
+    <string name="plugin_source_builtin">built into APK</string>
+    <string name="plugin_source_user">user-imported</string>
+    <string name="plugin_uninstall">Uninstall</string>
+    <string name="plugin_uninstall_title">Uninstall “%1$s”?</string>
+    <string name="plugin_uninstall_message">The plugin folder will be deleted and its registered tools removed (%1$d declared). This cannot be undone.</string>
+    <string name="plugin_uninstalled">Uninstalled “%1$s”</string>
+    <string name="plugin_uninstall_failed">Uninstall failed (the plugin may already be gone)</string>
+    <string name="plugin_builtin_no_uninstall">Built-in plugins cannot be uninstalled; disable them instead.</string>
+    <string name="plugin_enable_title">Enable “%1$s”?</string>
+    <string name="plugin_enable_message">This plugin will register %1$d tool(s) and add a note to the system prompt:\n%2$s\n\nOnly enable plugins from sources you trust.</string>
+    <string name="plugin_enable_confirm">Enable</string>
+    <string name="plugin_cancel">Cancel</string>
+    <string name="plugin_not_found">Plugin not found: %1$s</string>
+    <string name="plugin_rescanned">Plugins rescanned</string>
+    <string name="plugin_import_ok">Imported “%1$s” (%2$d files). It stays disabled until you enable it.</string>
+    <string name="plugin_import_fail">Plugin folder already exists or is empty: %1$s</string>
+    <string name="plugin_import_no_access">Cannot access the selected folder</string>
+    <string name="plugin_port_mcp">MCP service · connectable</string>
+    <string name="plugin_port_skill">Skill pack · portable</string>
+    <string name="plugin_port_tool">Tool module · needs a capability file</string>
+    <string name="plugin_port_client_ui">UI component · not portable</string>
+    <string name="plugin_port_host">Host modification · not portable</string>
+    <string name="plugin_port_infra">Assembly layer · not a feature plugin</string>
+    <string name="plugin_port_unknown">Unclassified</string>
+</resources>

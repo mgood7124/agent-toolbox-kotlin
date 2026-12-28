@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  记忆编辑弹窗（傻瓜版）。
+
+  只留用户真正要回答的东西：走哪份模型、写什么、归到哪些标签。其余全部有默认值：
+   · 标题可空 —— 空着就由 AI（或正文首行）生成，不必先想标题再写内容；
+   · 标签做成「点选 + 可新建」，不用背逗号分隔语法；
+   · 重要度/作用域等内部字段不再出现在这里。
+
+  标题右侧那个 AI 图标是「润色正文 + 顺带起标题」：用户写完一段潦草记录，按一下即可。
+  规格沿用 values/dimens_dialog.xml（四边 24dp、字段间距 12dp）。
+-->
+<!--
+  注意这一层是 **ScrollView**：内容（模型行 + 标题 + AI 按钮 + 正文 + 标签 chips）在窄屏/大字号下
+  一定超过一屏，之前直接塞进 AlertDialog 的结果是——底部被裁掉、而且**没有滚动条**，
+  「新建标签」那一行永远露不出来（实机截图就是这个）。
+  maxHeight 由代码按屏幕高度设（这里给个兜底），滚动条设为 vertical 让用户看得出还有内容。
+  fillViewport=true：内容不足一屏时仍铺满宽度，避免 TextInputLayout 宽度跳动。
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fillViewport="true"
+    android:scrollbars="vertical"
+    android:scrollbarStyle="insideInset">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/dialog_padding_horizontal"
+        android:paddingTop="@dimen/dialog_padding_vertical"
+        android:paddingEnd="@dimen/dialog_padding_horizontal"
+        android:paddingBottom="8dp">
+
+    <!-- ① 用哪份模型来润色：同一份档案既管聊天也管这里，不额外引入「记忆模型」概念 -->
+    <TextView
+        android:id="@+id/tvMemoryModelPick"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_persona_lock_notice"
+        android:drawablePadding="8dp"
+        android:padding="12dp"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="12sp" />
+
+    <!-- ② 标题（可空） -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilMemoryTitle"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:hint="标题（可空，空着自动生成）">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etMemoryTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="text"
+            android:maxLines="1"
+            android:textSize="@dimen/dialog_choice_text_size" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!--
+      AI 润色：独立的整行按钮，不再挤在标题输入框右侧。
+
+      之前的形态是「标题框（weight=1）+ 48dp 圆钮」并排，两个问题都很显眼：
+       1. 圆钮和输入框基线对不齐（TextInputLayout 有浮动标签与底部辅助文字，高度天然更高），
+          视觉上像被挤出来的；
+       2. 它只有一个图标，用户点之前不知道会发生什么 —— 「按了不清不楚」。
+      改成整行 tonal 按钮 + 明确文案，点击后按钮本身变成「润色中…」并禁用。
+    -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnMemoryAiPolish"
+        style="@style/Widget.Material3.Button.TonalButton.Icon"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:minHeight="40dp"
+        android:text="AI 润色并生成标题"
+        android:textSize="13sp"
+        app:icon="@drawable/ic_memory_ai"
+        app:iconSize="18dp" />
+<!-- ③ 正文 -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilMemoryContent"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:hint="正文"
+        app:helperText="随便写；点标题右侧的按钮可让 AI 润色并起标题，#标签 会被自动识别">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etMemoryContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top"
+            android:inputType="textMultiLine|textCapSentences"
+            android:maxHeight="220dp"
+            android:minLines="4"
+            android:scrollbars="vertical"
+            android:textSize="@dimen/dialog_choice_text_size" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- ④ 标签：点选已有 + 输入新建，不用记逗号语法 -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="标签（点选已有，或输入后回车新建）"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="12sp" />
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/chipMemoryTagPick"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        app:singleSelection="false" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilMemoryTagInput"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:hint="新建标签…"
+        app:endIconDrawable="@drawable/ic_add"
+        app:endIconMode="custom">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etMemoryTagInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionDone"
+            android:inputType="text"
+            android:maxLines="1"
+            android:textSize="@dimen/dialog_choice_text_size" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+</LinearLayout>
+
+</ScrollView>

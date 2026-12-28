@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 插件面板的语义色（浅色主题）。与聊天页的玻璃胶囊同一套克制配色，不引入高饱和色。 -->
+<resources>
+    <color name="plugin_panel_text">#1C1526</color>
+    <color name="plugin_panel_chip_text">#4A3F63</color>
+    <color name="plugin_panel_divider">#1F000000</color>
+    <color name="plugin_panel_ok">#2E7D4F</color>
+    <color name="plugin_panel_warn">#9A6B00</color>
+    <color name="plugin_panel_danger">#B3261E</color>
+</resources>

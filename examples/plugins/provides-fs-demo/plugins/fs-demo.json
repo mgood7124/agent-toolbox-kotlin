@@ -1,0 +1,8 @@
+{
+      "target": {"id": "fs-demo"},
+      "provides": [{
+        "key": "fs",
+        "impl": {"kind": "script", "entry": "scripts/fs_bridge.py", "interpreter": "python3", "timeout": 30}
+      }]
+    }
+    

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 智能体 分组 · 人设档案集合
+     与运行模式预设（极简 / 完整 / PTC）解耦：预设管会话组合，人设管「模型是谁」。
+     多份人设并存，单击切换、长按编辑、左右滑删；「新增人设」建空白档案。
+     激活档案的五段提示词（系统提示词 / Agent.md / 调用方式 / 工具列表形式 / 工具解析器）
+     由运行时按当前激活档案实时取用，切档即生效。
+
+     改造要点：新增按钮原先排在列表**上方**——用户还没看见「有哪些人设」，
+     先看到一个「新增人设」大按钮，很容易以为列表是空的。现在按钮挪到列表下方，
+     与「列表在上、动在下」的通行顺序一致。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/SettingsCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_persona_title" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_persona_hint" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/persona_profile_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:nestedScrollingEnabled="false" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_add_persona"
+            style="@style/SettingsButton"
+            android:text="@string/settings_persona_add" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

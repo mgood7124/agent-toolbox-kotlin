@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 会话条目里的子 Agent 节点（树形第二层）。
+     独立布局而非塞进 item_session：抽屉与主列表两种条目宽度差很多，
+     子节点的缩进/字号/状态色需要按各自条目单独调，共用一个反而要写一堆 if。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical"
+    android:paddingStart="30dp"
+    android:paddingTop="7dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="7dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <!-- 状态圆点：运行中=主色，已完成=绿，失败=红（颜色在代码里设，便于按状态区分） -->
+        <View
+            android:id="@+id/agentDot"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginEnd="7dp"
+            android:background="@android:color/darker_gray" />
+
+        <TextView
+            android:id="@+id/tvAgentTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            tools:text="审查Agent" />
+
+        <TextView
+            android:id="@+id/tvAgentStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_mode_chip"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:paddingLeft="6dp"
+            android:paddingTop="1dp"
+            android:paddingRight="6dp"
+            android:paddingBottom="1dp"
+            android:textColor="#CFC6FF"
+            android:textSize="10sp"
+            tools:text="运行中" />
+
+        <!-- 进度条：只在有明确进度（0..100）时显示；-1 表示子Agent 没报进度 -->
+        <ProgressBar
+            android:id="@+id/pbAgent"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="0dp"
+            android:layout_height="3dp"
+            android:layout_marginStart="7dp"
+            android:layout_weight="1"
+            android:max="100"
+            android:visibility="gone"
+            tools:visibility="visible" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvAgentSummary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="11sp"
+        tools:text="正在读文件 · 3 次工具调用" />
+
+    <!-- 结果全文：默认隐藏，点条目才展开（长结果会把列表撑爆） -->
+    <TextView
+        android:id="@+id/tvAgentDetail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:background="?android:attr/colorBackground"
+        android:padding="8dp"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textIsSelectable="true"
+        android:textSize="11sp"
+        android:typeface="monospace"
+        android:visibility="gone"
+        tools:text="完整结果…"
+        tools:visibility="visible" />
+</LinearLayout>

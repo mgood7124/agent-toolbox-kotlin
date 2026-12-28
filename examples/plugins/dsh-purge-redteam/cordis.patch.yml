@@ -1,0 +1,6 @@
+# 本插件不注册任何 dsh 运行时模块：工具由 plugins/dsh-purge-redteam.json 的能力声明描述，
+# 宿主读声明后直接在下层 Linux 里跑 python 脚本，不加载任何 JS 模块。
+# 保留一条 insert 记录，是为了让宿主识别出这是一个合法的 dsh 分发包（与 hello-tool 示例同构）。
+- insert:
+    - id: dsh-purge-redteam
+      name: '@toolbox/dsh-purge-redteam'

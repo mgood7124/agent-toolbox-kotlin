@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 会话顶栏的圆形图标按钮：只留圆形水波纹，**不铺底色**（透明）。
+     毛玻璃由网页在按钮背后按实际布局矩形画（chat.html #topGlass .topbar-glass），
+     原生若再铺一层实色底，既把背后的玻璃盖成灰块，也破坏「按钮是玻璃」的观感。 -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?attr/colorControlHighlight">
+    <item android:id="@android:id/mask">
+        <shape android:shape="oval">
+            <solid android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+</ripple>

@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置页排版令牌。原先每张卡片都重复写一遍圆角/阴影/底色三行属性，
+     9 张卡片改了 9 次；说明文字的颜色还在 textColorSecondary 与
+     colorOnSurfaceVariant 之间混用，深浅色主题下深浅不一，看着像没对齐。
+     统一收敛到这里，改一处即全页生效。 -->
+<resources>
+
+    <!-- 卡片容器：Material 3 大圆角 + 零浮起（扁平卡片在长列表里比带阴影更整齐）。
+         必须**描边**：深色主题下 colorSurface 与窗口背景几乎同色，零浮起又不出阴影，
+         卡片就完全糊在背景里，看着像一组没有边界的大标题（用户实机截图就是这个症状）。
+         描边用 colorOutlineVariant 而不是 colorOutline——比分隔线略重，够画出卡片边界，
+         又不会让长列表被一堆框框切碎。
+         卡片间距也收在这里：原先每张卡片各写一遍 android:layout_marginTop="12dp"，
+         改一处漏一处就会让某张卡片跟邻居错开。改成 marginBottom 后，卡片自己不带
+         「上边距」，于是「谁紧贴分组标题、谁跟上一张卡片挨着」由外层容器统一决定。 -->
+    <!-- 圆角走 M3 Expressive 的 shape scale 的 large=16dp（卡片的标准档）。
+         改值前先看 values/shapes_expressive.xml：那里有完整刻度表，
+         直接抄数值容易和组件侧的映射漂移（比如把卡片写成 12dp=medium，
+         而对话框却是 20dp=large-increased，两者就分不出层级了）。 -->
+    <style name="SettingsCard" parent="Widget.Material3.CardView.Filled">
+        <item name="cardCornerRadius">@dimen/shape_corner_large</item>
+        <item name="cardElevation">0dp</item>
+        <!-- 用显式色而不是 ?attr/colorSurface：M3 的 colorSurface 与窗口背景同色，
+             卡片只能靠描边区分；深浅色切换中途一旦主题上下文错位，就会变成
+             「浅底 + 深卡」的割裂观感。这里两套主题各给一组明确容器色。 -->
+        <item name="cardBackgroundColor">@color/app_surface_card</item>
+        <item name="strokeColor">@color/app_outline_card</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+    </style>
+
+    <!-- 分组标题：卡片按语义切成 7 组，组间用小标签 + 一句说明（SettingsSectionHint）分隔。
+         marginTop 28dp 是「组间距」；marginBottom 只剩 2dp，因为紧跟其后的组说明
+         才是与第一张卡片之间的那道留白。两者刻意不等：组与组之间要一眼看出断层，组内保持均匀节奏。 -->
+    <style name="SettingsSectionHeader">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">28dp</item>
+        <!-- 只留 2dp：紧跟着的 SettingsSectionHint（组说明）才是与卡片之间的那道留白。
+             改动前是 12dp，加上组说明后会变成「标题 → 12dp → 说明 → 卡片」的空档过大。 -->
+        <item name="android:layout_marginBottom">2dp</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+
+    <!-- 分组说明：紧跟分组标题的一句话，回答「这组管什么」。
+         只有标题（「请求与工具」这种四个字）时，用户得点进去逐条读才知道这一组
+         跟自己想改的东西有没有关系；一句说明把这一步省掉。
+         字号 12sp 刻意小于 SettingsHint(13sp)：它是**组级**旁注，不该和控件级说明
+         抢注意力；但也不能用 11sp——深色底上 11sp 的中文笔画会糊。 -->
+    <style name="SettingsSectionHint">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:lineSpacingMultiplier">1.15</item>
+    </style>
+
+    <!-- 上面这个 12sp 是刻意比 SettingsHint（13sp）小一档：组说明是「标题的注释」，
+         与卡片内的控件说明同级但又更弱；两者撞号就会分不清谁在解释谁。 -->
+
+    <!-- 分组标题（每组第一张）：紧贴工具栏，不额外留 24dp。
+         parent 必须显式写死：本仓库的样式名不带点，aapt2 不会做点号隐式继承，
+         省略 parent 就等于没有任何父样式，layout_width/height 全缺 →
+         inflate 时抛「You must supply a layout_width attribute」。
+         这类错误 aapt2 查不出来（它只做资源链接、不校验布局参数），只有真机 inflate 才炸。 -->
+    <style name="SettingsSectionHeaderFirst" parent="SettingsSectionHeader">
+        <item name="android:layout_marginTop">4dp</item>
+    </style>
+
+    <!-- 卡片主标题。每张卡片**有且只有一个**（讲这张卡整体是什么），
+         卡片内部的并列设置块一律降到 SettingsCardSubtitle。
+         之前 general 卡片把「外观主题」「导航方式」两个并列块都用主标题样式，
+         读起来像两张卡片叠在一张里，层级就散了。 -->
+    <style name="SettingsCardTitle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+        <!-- M3 Expressive 的 emphasized 变体不是「大一号」，而是字重 + 字距的组合
+             （字形收紧一点，粗体才有「被强调过」的质感）。字号与基线 title-large
+             保持一致即可，改大反而会和卡片内的小节标题撞层级。 -->
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <!-- 卡片内小节标题（卡片内部的次级设置块，如「上下文窗口与最大输入」） -->
+    <style name="SettingsCardSubtitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <!-- 小节标题用零字距：它已经在卡片内缩进了一级，再收紧会显得局促。 -->
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!-- 行内标签：「最大续聊轮数  [ 8 ]」这类「左标签 + 右输入」行的左半边。
+         提取出来是因为这种行在 agent / wechat 卡片里各出现三四次，
+         字号行高各写一遍，深浅色下就会飘。
+
+         **只能用在横向 LinearLayout 里**：layout_width=0dp + weight=1 是「占满左侧剩余
+         空间」的写法。放到竖向容器里（状态行、单行说明）宽度就变成 0，文字被逐字
+         折行、撑出一大块空白——卡片中间会莫名空出半屏。竖向容器请用 SettingsStatus。 -->
+    <style name="SettingsRowLabel">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <!-- 竖向容器里的单行状态文字（如「状态：未安装」）：占满整行，不参与横向分栏。 -->
+    <style name="SettingsStatus" parent="SettingsRowLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_weight">0</item>
+    </style>
+
+    <!-- 行内数值输入框：与 SettingsRowLabel 配对使用，固定 84dp 宽、文本居中，
+         免得「最大轮数」和「超时秒数」两个框宽窄不一，看着像没对齐。
+         它是**行内**控件，外层 TextInputLayout 已限定 84dp；整行宽的输入框请用
+         SettingsFieldInput（居中的端口号看着像按钮，不像可填的框）。 -->
+    <style name="SettingsRowInput">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center</item>
+        <item name="android:inputType">number</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <!-- 行内数值输入框的外层容器：固定 84dp 宽，与 SettingsRowInput 配对使用。
+         「最大重试次数」「重试间隔」「引导每页会话数」这类行在三张卡里各出现三四次，
+         宽度各写一遍就会宽窄不一——同一列控件宽窄不等，看着像没对齐。
+         要改宽度只改这里（SettingsRowInput 是 match_parent，跟着外层走）。 -->
+    <style name="SettingsRowInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="android:layout_width">84dp</item>
+        <item name="android:layout_height">wrap_content</item>
+    </style>
+
+    <!-- 整行宽的文本输入框：左对齐（文本框惯例），其余交给外层 TextInputLayout。 -->
+    <style name="SettingsFieldInput">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <!-- 说明文字：统一 12sp + colorOnSurfaceVariant -->
+    <style name="SettingsHint">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <!-- 这些说明常是两三行的整段话（例如「并发上限」一条），1.15 倍行距让长句不糊成一片 -->
+        <item name="android:lineSpacingMultiplier">1.15</item>
+    </style>
+
+    <!-- 更弱的补充说明（列表上方的「一行说明」级别）：11sp。
+         与 SettingsHint 分开是因为二者层级不同：前者解释某个控件，后者是
+         整块列表的使用提示，混用同一个字号会让人分不清谁在解释谁。 -->
+    <style name="SettingsMicroHint" parent="SettingsHint">
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- 卡片内分隔线：用 colorOutlineVariant，比 colorOutline 更淡，避免线比字抢眼 -->
+    <style name="SettingsDivider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:background">?attr/colorOutlineVariant</item>
+    </style>
+
+    <!-- 危险操作按钮（tonal）：文字走 colorError。
+         「清空会话」「清空账号」「恢复默认」这类按钮跟普通按钮长得一样时，
+         用户点下去才发现是不可撤销的。
+
+         分两档：本样式是**带底色的 tonal 档**，只给损失最大的那一个（清空全部账号、
+         恢复默认）；「清空 OpenAI 会话」这种范围有限的用下面那档描边红字，
+         否则一张卡里两三个红底按钮，红色就失去「格外小心」的含义了。 -->
+    <style name="SettingsDangerButton" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:textColor">?attr/colorError</item>
+    </style>
+
+    <!-- 次级危险操作（描边红字）：范围有限的清空 / 删除，与普通描边按钮区分，
+         但不抢主危险按钮的位置。 -->
+    <style name="SettingsDangerButtonQuiet" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textColor">?attr/colorError</item>
+    </style>
+
+    <!-- 与设置行配对的开关：不写文字，只留开关本体。
+         MaterialSwitch 自带 textStartPadding（宽度够时文字离滑块很远，宽度不够时又贴上去），
+         同一列「标题 + 开关」和「标题 + 说明 + 右侧开关」两种排版混排时，
+         文字起始位置会差出十几个 dp。行内文字一律用 SettingsStatus / SettingsRowLabel 单独成行。 -->
+    <style name="SettingsSwitch">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <!-- 与左侧文字列之间留一格间距：长说明折行后会一直顶到开关边缘，看着像「没有间隔」。
+             用 marginStart 而不是 paddingStart —— 后者会把开关的触摸区也一起挤开。 -->
+        <item name="android:layout_marginStart">12dp</item>
+    </style>
+
+    <!-- 行容器：一行设置（左侧标题 / 说明，右侧开关或按钮）。
+         横向 + center_vertical + 最小高度 48dp（触摸目标下限）。 -->
+    <style name="SettingsRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <!-- 行容器里「占满左侧剩余宽度」的那一列（标题 + 说明纵向排列）。
+         必须配 SettingsRow 使用：0dp + weight=1 离开横向容器就会变 0 宽。 -->
+    <style name="SettingsRowText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <!-- 整行宽的一个文本输入框（外层容器）。原先十余个输入框各写一遍
+         style="Widget.Material3.TextInputLayout.OutlinedBox" + 宽高 + marginTop，
+         间距在 8/10/12dp 之间随手取值，同一张卡里的输入框行距都不一样。 -->
+    <style name="SettingsField" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">12dp</item>
+    </style>
+
+    <!-- 整行宽的卡片内按钮（描边档）。用于「导入模型」「新建配置」这类卡片内主操作，
+         原先逐个写 style="?attr/materialButtonOutlinedStyle" + match_parent +
+         marginTop=8/10dp，同页间距不一致。 -->
+    <!-- 设置页主按钮：M3 Expressive 下形状默认 full（胶囊），这里只对齐 emphasized 字重。
+         刻意不覆盖 shapeAppearance —— 胶囊是 Expressive 最有辨识度的一处。 -->
+    <style name="SettingsButtonEmphasized" parent="Widget.App.Button.Emphasized.Tonal" />
+
+    <style name="SettingsButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">10dp</item>
+    </style>
+
+</resources>
+

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 请求与工具 分组 · request
+     这一组原先混在「模型与后端」大卡里：后端选择按钮、本地模型参数、工具去重、
+     协议风格全挤在一张卡上。而且 tool_dedup 的说明文字排在协议风格说明之后，
+     隔了两百行——用户根本看不出那句话在解释哪个开关。
+     现按「跟后端无关的请求行为」单立一卡：开关紧跟自己的说明文字。
+
+     改造要点：
+       1. 协议风格四个词并排在窄屏上会被挤成逐字折行（MaterialButton 的最小宽度与
+          内边距按两三个汉字设计，四个并排就放不下）。现改成一个 ToggleGroup 里
+          两行两列（中间用两个占位 View 换行），每格最窄也有半屏宽，单选语义不变。
+       2. 组名从「缓存、去重与协议」改成「工具调用协议」：前缀缓存断点开关已下线，
+          组名再提「缓存」就是在描述一个不存在的功能。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/SettingsCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_request_section_title" />
+
+        <TextView
+            style="@style/SettingsCardSubtitle"
+            android:layout_marginTop="16dp"
+            android:text="@string/settings_tool_dedup" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swToolDedup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/settings_tool_dedup_on" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="4dp"
+            android:text="@string/settings_tool_dedup_hint" />
+
+        <View style="@style/SettingsDivider" />
+
+        <!-- 工具调用协议风格：仅文本协议后端有意义（OpenAI 走原生 tools 参数、
+             本地模型由适配层处理），显隐同样由 applyBackendVisibility 控制。 -->
+        <TextView
+            android:id="@+id/tvProtocolStyleTitle"
+            style="@style/SettingsCardSubtitle"
+            android:text="@string/settings_protocol_style" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/protocol_style_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/protocol_follow"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_protocol_follow" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/protocol_line"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_protocol_line" />
+
+            <!-- 换行：两个占半宽的占位 View 把后两个按钮顶到第二行；
+                 它们不参与选中逻辑（不可点击、无 id），只做布局。 -->
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/protocol_xml"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_protocol_xml" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/protocol_json"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_protocol_json" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <TextView
+            android:id="@+id/tvProtocolStyleHint"
+            style="@style/SettingsHint"
+            android:layout_marginTop="8dp"
+            android:text="@string/settings_protocol_hint" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

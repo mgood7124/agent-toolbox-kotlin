@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  扩展菜单项的按压/长按高亮：一颗悬浮的圆角胶囊，而不是撑满整行的矩形。
+
+  之前是裸的 `?attr/colorControlHighlight` ripple（连圆角 mask 都被删了）：
+    · 系统默认高亮色偏灰白、不透明，压在玻璃卡片上像贴了块矩形贴纸；
+    · 长按 ripple 从触点铺开铺满整行、四角是直角 —— 就是"隐约一个矩形 / 长按太离谱"。
+
+  现在：
+    · 颜色换成 extension_menu_item_hl（深浅色各一档、低透明度），与玻璃同色系；
+    · 用 @android:id/mask 把 ripple 裁进 12dp 圆角，边缘永远是圆角，不再有直角矩形；
+    · 配合 item 布局的左右 margin，高亮两侧留白、读起来是"选中一颗胶囊"。
+-->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/extension_menu_item_hl">
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/white" />
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+</ripple>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 抓包状态圆点：实心圆 + 主题色，靠 alpha 表达开启/关闭（关闭时整点 GONE） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="?attr/colorPrimary" />
+    <size android:width="7dp" android:height="7dp" />
+</shape>

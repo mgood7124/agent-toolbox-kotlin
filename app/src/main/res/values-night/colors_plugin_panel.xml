@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 插件面板的语义色（深色主题） -->
+<resources>
+    <color name="plugin_panel_text">#EDE7F6</color>
+    <color name="plugin_panel_chip_text">#C9B6FF</color>
+    <color name="plugin_panel_divider">#33FFFFFF</color>
+    <color name="plugin_panel_ok">#86E2A3</color>
+    <color name="plugin_panel_warn">#E0B341</color>
+    <color name="plugin_panel_danger">#FF8A80</color>
+</resources>

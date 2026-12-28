@@ -1,0 +1,96 @@
+{
+  "name": "excel-generator-skill",
+  "description": "用「表格源文件」生成 Excel：源码是一份 Markdown .md，改一个单元格/改一个字只改那一行再重新渲染，不必每次重写整份数据。样式支持 Excel 原生表格样式（TableStyleLight/Medium/Dark 1~21，共 63 种，含中文别名如「商务蓝」）与内置自绘主题（深蓝表头+隔行条纹+数值色阶），另可选纯数据（raw）；自动类型推断、数字格式、列宽自适应、冻结窗格、筛选按钮、数值列图表。",
+  "version": "2.1.0",
+  "author": "MCP Agent",
+  "scripts": [
+    {
+      "name": "render",
+      "description": "从 Markdown 表格源渲染 Excel（主路径）。改单元格 = 改 .md 里那一行，然后重跑本脚本。样式：table_style 可传 TableStyleMedium9 / medium9 / 9 / 商务蓝 等，传空则用内置自绘主题。 想看全部可选样式名，传 list_styles=\"--list-styles\" 即可打印清单。",
+      "entry": "scripts/render.py",
+      "interpreter": "python3",
+      "params": [
+        {
+          "name": "source_path",
+          "type": "string",
+          "description": "表格源文件路径（.md）；也可直接传一段 Markdown 表格文本（路径不存在时按文本解析）。",
+          "required": true
+        },
+        {
+          "name": "output_path",
+          "type": "string",
+          "description": "输出 xlsx 路径；省略时用源文件同名 .xlsx。",
+          "required": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "覆盖工作表名（可选，一般写在源文件 `# 标题` 里）。",
+          "required": false
+        },
+        {
+          "name": "table_style",
+          "type": "string",
+          "description": "Excel 原生表格样式：TableStyleLight/Medium/Dark + 1~21（大小写、空格、下划线都不敏感），或简写 medium9 / 9 / light9 / dark3，或中文别名 商务蓝/浅灰/绿/橙/紫/深色/黑白/无。留空 = 用内置自绘主题。",
+          "required": false
+        },
+        {
+          "name": "no_style",
+          "type": "string",
+          "description": "传 --raw 或 --no-style：只要数据，不涂色不加表头样式。",
+          "required": false
+        },
+        {
+          "name": "freeze",
+          "type": "string",
+          "description": "冻结位置：--freeze=A2（默认，冻结首行）/ --freeze=B2（首行+首列）/ --freeze=none（不冻结）。",
+          "required": false
+        },
+        {
+          "name": "autofilter",
+          "type": "string",
+          "description": "默认加筛选按钮；传 --no-filter 关闭。",
+          "required": false
+        },
+        {
+          "name": "no_chart",
+          "type": "string",
+          "description": "传 --no-chart 关闭数值列图表。",
+          "required": false
+        },
+        {
+          "name": "list_styles",
+          "type": "string",
+          "description": "传 --list-styles 只打印样式清单（63 种原生样式+别名），不渲染。",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "generate",
+      "description": "一次性生成（兼容旧用法）：从 JSON 数组直接生成 Excel。仅在数据只出现一次、不打算回头改的时候用；需要反复修改的表格请改走 render + 表格源文件。",
+      "entry": "scripts/excel_generator.py",
+      "interpreter": "python3",
+      "params": [
+        {
+          "name": "data_json",
+          "type": "string",
+          "description": "JSON数组格式的数据",
+          "required": true
+        },
+        {
+          "name": "output_path",
+          "type": "string",
+          "description": "输出Excel文件路径",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "工作表标题（可选）",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+    <!--
+      Material 3 Expressive · 强调字体（emphasized type styles）
+    
+      来源：m3.material.io/styles/typography/applying-type 的 emphasized 变体。
+      规则很简单但容易被忽略：
+    
+        **Material 组件默认不使用 emphasized 样式。**
+        要用，必须主动把基线 token 换成同一个样式的 emphasized 版本：
+          md.sys.typescale.display-large  →  md.sys.typescale.emphasized.display-large
+    
+      两者差别不是「大一号」，而是**字重 + 字宽**的组合（基线 Regular/Medium，
+      emphasized 是 Semibold/Bold 且字间距收紧）。所以它表达的是层级与注意力，
+      不是尺寸——这也是为什么它只该用在少数地方：
+    
+        ✓ 页面主标题、卡片主标题
+        ✓ 主要操作按钮上的文字
+        ✓ 选中的列表项 / 菜单项
+        ✓ 未读、选中这类「需要被注意到」的状态文字
+        ✗ 正文段落（满屏粗体会让层级彻底失效）
+        ✗ 次要说明文字（它本来就是用来退后的）
+    
+      ⚠️ 中文的字重回落：系统默认字体（思源黑体）在 Bold 下笔画会明显变粗，
+      16sp 以下的粗体中文在深色底上容易糊成一团。所以这里的 emphasized 样式
+      字号都不低于 15sp，且只给标题/按钮用，不给说明文字用。
+    -->
+    <resources>
+    
+        <!-- ══════ 标题类 ══════ -->
+    
+        <!-- 页面级主标题（例如设置页大标题）。对应 emphasized.headline-small -->
+        <style name="TextAppearance.App.Emphasized.Headline" parent="TextAppearance.Material3.HeadlineSmall">
+            <item name="android:textStyle">bold</item>
+            <item name="android:letterSpacing">-0.01</item>
+        </style>
+    
+        <!-- 卡片主标题。对应 emphasized.title-large -->
+        <style name="TextAppearance.App.Emphasized.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+            <item name="android:textStyle">bold</item>
+            <item name="android:letterSpacing">-0.01</item>
+        </style>
+    
+        <!-- 卡片内小节标题。对应 emphasized.title-medium -->
+        <style name="TextAppearance.App.Emphasized.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+            <item name="android:textStyle">bold</item>
+            <item name="android:letterSpacing">0</item>
+        </style>
+    
+        <!-- 按钮文字（主要操作）。对应 emphasized.label-large -->
+        <style name="TextAppearance.App.Emphasized.Label" parent="TextAppearance.Material3.LabelLarge">
+            <item name="android:textStyle">bold</item>
+        </style>
+    
+        <!-- 状态强调：未读、选中、失败这类需要被一眼看到的短文字 -->
+        <style name="TextAppearance.App.Emphasized.Status" parent="TextAppearance.Material3.LabelMedium">
+            <item name="android:textStyle">bold</item>
+            <item name="android:letterSpacing">0.02</item>
+        </style>
+    
+        <!-- ══════ 按钮样式（把 emphasized 落到控件上）══════ -->
+    
+        <!--
+          主要操作按钮：Expressive 下形状默认是 full（胶囊），这里只换字重与字距，
+          不动 shapeAppearance —— 覆盖形状等于把 Expressive 最有辨识度的一处抹掉。
+        -->
+        <style name="Widget.App.Button.Emphasized" parent="Widget.Material3.Button">
+            <item name="android:textAppearance">@style/TextAppearance.App.Emphasized.Label</item>
+        </style>
+    
+        <!-- 次要操作按钮：tonal 版本，同样用 emphasized 文字 -->
+        <style name="Widget.App.Button.Emphasized.Tonal" parent="Widget.Material3.Button.TonalButton">
+            <item name="android:textAppearance">@style/TextAppearance.App.Emphasized.Label</item>
+        </style>
+    
+    </resources>
+    

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+    <resources>
+        <!-- 容器级表面色（浅色）。
+    
+             原则：页面底色要比卡片**明显**深一档，卡片才浮得起来；
+             否则整屏糊成一片浅紫（用户实测反馈：徽章、次要文字都看不清）。
+    
+             ⚠️ 2026-12-03 修正：描边原来取 #DCD5EC，它压在纯白卡片上只有 1.35:1 的对比度 ——
+             肉眼几乎看不见，用户反馈「边框不清晰」就是这个。M3 对「用于表达边界」的
+             outline 要求至少 3:1，这里给到 3.02:1（#9C8DBE 压白底），细线才真能画出边界。
+             分隔线（不承担边界语义）另给一档更淡的 app_divider，别混用。
+        -->
+        <color name="app_surface_card">#FFFFFF</color>
+        <color name="app_surface_card_alt">#F1EDF9</color>
+        <color name="app_surface_dialog">#FFFFFF</color>
+    
+        <!-- 卡片/控件的**边界**描边：3:1 压白底，是能被看见的那一档 -->
+        <color name="app_outline_card">#9C8DBE</color>
+    
+        <!-- 分隔线（列表内、卡片内部的横线）：不承担边界语义，可以淡 -->
+        <color name="app_divider">#DCD5EC</color>
+    
+        <!-- 页面底色：比卡片深一档，卡片边界一眼可见 -->
+        <color name="app_surface_page">#EFEBF7</color>
+    
+        <!-- 文字：主文字近黑（不含紫调，避免和主题色混淆）；次要文字加深到能读清 -->
+        <color name="app_on_surface">#141018</color>
+        <color name="app_on_surface_variant">#4A4458</color>
+    </resources>
+    

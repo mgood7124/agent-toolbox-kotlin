@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 执行环境 分组 · runtime
+     本卡回答两件事：Debian 环境装没装好（状态 + 安装 + 进度）、跑在哪种模式下（PRoot / 原生 chroot）。
+
+     改造要点：这张卡以前是「标题 → 状态 → 安装按钮 → 分隔线 → 两个开关 → 说明」，
+     状态和模式离得很远，用户看到「状态：未安装」时下面两行开关已经能点了，
+     不知道自己在切什么。现在按「环境 / 运行模式」两个小节分开，每段都有小标题。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/SettingsCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_prout_title" />
+
+        <!-- 环境小节：装没装好，一句话说清 -->
+        <TextView
+            style="@style/SettingsCardSubtitle"
+            android:layout_marginTop="16dp"
+            android:text="@string/settings_prout_env_title" />
+
+        <TextView
+            android:id="@+id/tvProotStatus"
+            style="@style/SettingsStatus"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_prout_status" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progressProot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:max="100"
+            android:progress="0"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnProotInstall"
+            style="@style/SettingsButton"
+            android:text="@string/settings_prout_install" />
+
+        <View style="@style/SettingsDivider" />
+
+        <!-- 运行模式小节：两个开关各配一行说明。原先两句说明挤在卡片最底部，
+             第一个开关的解释要往下翻两屏才看得到。 -->
+        <TextView
+            style="@style/SettingsCardSubtitle"
+            android:text="@string/settings_prout_mode_title" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchProotRoot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/settings_prout_root" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchRootAllowAll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/settings_prout_root_allow_all" />
+
+        <TextView
+            android:id="@+id/tvProotHint"
+            style="@style/SettingsHint"
+            android:layout_marginTop="8dp"
+            android:text="@string/settings_prout_hint" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

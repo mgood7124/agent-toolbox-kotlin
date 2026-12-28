@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  浏览器操作菜单的样式（2026-11 二次打磨）。
+
+  本轮的改动都是为了「一眼扫得清、点起来有反馈」：
+   - 行高 48dp 不变（触摸目标不能再小），但行内改成**圆角胶囊**的 ripple 容器，
+     不再是整条矩形的涟漪——视觉上更像一张浮层里的菜单项；
+   - 图标套一个 28dp 的圆角底块：单色线稿图标直接浮在卡片上会显得轻飘，
+     加一层极淡的 surfaceContainerHighest 底色后，整行有了稳定的视觉锚点；
+   - 分组小标题去掉粗体和大字距，改成 11sp 中等字重 + 60% 透明：
+     它是路标不是标题，抢戏反而让人先读到「导航」而不是「后退」；
+   - 分隔线改成 1dp / 24dp 缩进 / 40% 透明，够暗示分组，又不会把卡片切成几块。
+-->
+<resources>
+
+    <!-- 分组小标题：路标语气，不抢戏 -->
+    <style name="BrowserMenuItemHeader">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:alpha">0.6</item>
+    </style>
+
+    <!--
+      菜单行：48dp 高，横向图标 + 文字 + 可选状态点。
+      左右 8dp 外边距 + 行内 12dp 内边距，让 ripple 的圆角边缘落在卡片留白里，
+      而不是贴着卡片边（贴着边时圆角会被卡片自身圆角切掉，看着像没对齐）。
+    -->
+    <style name="BrowserMenuItem">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">@drawable/bg_browser_menu_item</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+    </style>
+
+    <!-- 行内图标：24dp 线稿 + 28dp 圆角底块，给整行一个稳定的视觉锚点 -->
+    <style name="BrowserMenuItemIcon">
+        <item name="android:layout_width">28dp</item>
+        <item name="android:layout_height">28dp</item>
+        <item name="android:padding">4dp</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:background">@drawable/bg_browser_menu_icon</item>
+        <item name="android:tint">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!-- 行内文字：吃掉剩余宽度，以便状态点能靠右对齐 -->
+    <style name="BrowserMenuItemText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <!-- 分组分隔线：1dp，缩进 24dp，40% 透明 —— 提示分组即可，不把卡片切块 -->
+    <style name="BrowserMenuDivider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">1dp</item>
+        <item name="android:layout_marginStart">24dp</item>
+        <item name="android:layout_marginEnd">24dp</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:background">?attr/colorOutlineVariant</item>
+        <item name="android:alpha">0.4</item>
+    </style>
+
+    <!--
+      快捷操作按钮：等宽四联、竖排「图标 + 小字」。
+      与列表行（BrowserMenuItem）是两种语汇：列表行回答「还能做什么」，
+      这里回答「马上要做什么」，所以更紧凑、更靠上、更像工具栏。
+    -->
+    <style name="BrowserMenuQuickAction">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">2dp</item>
+        <item name="android:layout_marginEnd">2dp</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/bg_browser_menu_item</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+
+    <style name="BrowserMenuQuickIcon">
+        <item name="android:layout_width">22dp</item>
+        <item name="android:layout_height">22dp</item>
+        <item name="android:tint">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="BrowserMenuQuickLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+</resources>

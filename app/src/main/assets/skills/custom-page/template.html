@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>页面标题</title>
+  <style>
+    :root { color-scheme: dark light; }
+    html, body { margin: 0; height: 100%; background: #15121c; color: #e8e3f0;
+      font-family: system-ui, -apple-system, "PingFang SC", sans-serif;
+      line-height: 1.6; -webkit-text-size-adjust: 100%; }
+    /*
+     * box-sizing 必须在 CSS 里定下。只在 JS 里设的话，
+     * 「安全区还没到」的首帧仍然会溢出。
+     */
+    #app { height: 100%; box-sizing: border-box; display: flex; flex-direction: column;
+      padding: 16px; }
+    h1 { font-size: 20px; margin: 0 0 12px; }
+    .card { background: #1e1a26; border: 1px solid #2e2838; border-radius: 12px;
+      padding: 14px; margin-bottom: 12px; }
+    .muted { color: #9a92a8; font-size: 13px; }
+    .err { color: #ff8a8a; }
+    /* 插件槽位：垫片只给每条组件套 .dsh-slot-cell，一行 CSS 都不注入。
+       shell.overlay 是整屏浮层，必须自己写成透传层 ——
+       不写这三行，它会盖住页面所有可点击内容（表现：整页点不动）。 */
+    [data-dsh-slot="shell.overlay"],
+    [data-dsh-slot="shell.overlay"] > .dsh-slot-cell { pointer-events: none; }
+    [data-dsh-slot="shell.overlay"] > .dsh-slot-cell > * { pointer-events: auto; }
+    button { background: #3a3350; color: #e8e3f0; border: 0;
+      border-radius: 8px; padding: 8px 14px; font-size: 14px; }
+    button:disabled { opacity: 0.5; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h1>页面标题</h1>
+    <div id="root"><div class="card muted">加载中…</div></div>
+    <!-- 插件界面挂载点：宿主在 onPageFinished 后自动加载垫片并 bootAll，
+         页面不用写任何挂载代码。不想要插件界面就删掉这一行。 -->
+    <div data-dsh-slot="shell.overlay"></div>
+  </div>
+
+  <script>
+  (function () {
+    var root = document.getElementById('root');
+    var app = document.getElementById('app');
+
+    // 页面可能被复制到电脑上直接打开 —— 先判空，别让整页红字报错。
+    // 桥名必须是 AppBridge：宿主注册的就是它（写成别的会永远 undefined）。
+    var bridge = window.AppBridge;
+    var inApp = !!(bridge && typeof bridge.tool === 'function');
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    /* ── 安全区 ──────────────────────────────────────────────
+     * Android WebView 不提供 env(safe-area-inset-*)，必须问宿主要。
+     * 两条路都要接：
+     *   ① 首帧主动问（可能还没派发，拿到的可能是 0）
+     *   ② 宿主在 inset 真正派发后推 __dshSafeArea（这条才准）
+     * 宿主给的是 px，按 devicePixelRatio 折成 CSS px。
+     */
+    function paintSafeArea(v) {
+      if (!v || !app) return;
+      var dpr = window.devicePixelRatio || 1;
+      var px = function (n) { return (Math.round((n / dpr) * 2) / 2) + 'px'; };
+      app.style.paddingTop = px(v.top || 0);
+      app.style.paddingBottom = px(v.bottom || 0);
+      app.style.paddingLeft = px(v.left || 0);
+      app.style.paddingRight = px(v.right || 0);
+      app.style.boxSizing = 'border-box';
+      app.style.height = '100%';
+    }
+
+    window.__dshSafeArea = function (json) {
+      var v;
+      try { v = typeof json === 'string' ? JSON.parse(json) : json; } catch (e) { return; }
+      paintSafeArea(v);
+    };
+
+    if (inApp && typeof bridge.safeArea === 'function') {
+      try { paintSafeArea(JSON.parse(bridge.safeArea())); } catch (e) { /* 忽略：②会补 */ }
+    }
+
+    if (!inApp) {
+      root.innerHTML = '<div class="card muted">当前不在 App 内，这个页面没有数据。</div>';
+      return;
+    }
+
+    /* ── 桥调用 ──────────────────────────────────────────────
+     * 同步返回字符串，8 秒超时；返回可能是 JSON 也可能是纯文本。
+     */
+    function callTool(name, args) {
+      try {
+        var raw = bridge.tool(name, JSON.stringify(args || {}));
+        try { return JSON.parse(raw); } catch (e) { return { text: raw }; }
+      } catch (e) {
+        return { error: e && e.message ? e.message : '调用失败' };
+      }
+    }
+
+    function render() {
+      var data = callTool('list_todos', {});
+      if (data.error) {
+        root.innerHTML = '<div class="card err">' + esc(data.error) + '</div>';
+        return;
+      }
+      root.innerHTML = '<div class="card">' +
+        '<div>已取到数据（示例只截一段）：</div>' +
+        '<pre class="muted">' + esc(JSON.stringify(data, null, 2).slice(0, 400)) + '</pre>' +
+        '</div>';
+    }
+
+    render();
+
+    /* ── 插件自带界面：宿主自动挂，你不用写 ──────────────────
+     *
+     * 页面里只要有 [data-dsh-slot] 容器，宿主在 onPageFinished 后会注入
+     * PLUGIN_HOST_JS → DshUiHost.bootAll()，自动完成
+     * 「声明槽位 → 拉禁用集合 → 逐个 boot → 重铺」，并挂上 window.__dshReload。
+     * 页面上没有槽位容器时宿主直接 return，零开销。
+     *
+     * 只有要**控制挂载时机**（比如用户点了按钮才挂）才需要手写，写法如下 ——
+     * 它和宿主的自动挂载是幂等的（bootClient 有 applied.has(id) 保护）：
+     *
+     *   var shim = bridge.dshClientHost();
+     *   var probe = null; try { probe = JSON.parse(shim); } catch (e) { probe = null; }
+     *   if (!(probe && probe.error)) {
+     *     var el = document.createElement("script"); el.text = shim;
+     *     document.head.appendChild(el);
+     *   }
+     *   document.querySelectorAll("[data-dsh-slot]").forEach(function (n) {
+     *     DshUiHost.declareSlot(n.getAttribute("data-dsh-slot"));   // 必须早于 bootClient
+     *   });
+     *   JSON.parse(bridge.clientBundles()).bundles
+     *     .filter(function (b) { return b.hasClient; })
+     *     .forEach(function (b) {
+     *       var pay = JSON.parse(bridge.clientBundleCode(b.id));
+     *       if (pay.error) return;
+     *       注入(pay.code);
+     *       var ids = DshUiHost.modules();
+     *       var target = ids.indexOf(b.id) >= 0 ? b.id : ids[0];
+     *       if (target) DshUiHost.bootClient(target);
+     *     });
+     *   DshUiHost.refresh();
+     */
+
+    // 旋屏 / 分屏 / 导航栏切换都会改避让量，跟着重算。
+    window.addEventListener('resize', function () {
+      if (typeof bridge.safeArea === 'function') {
+        try { paintSafeArea(JSON.parse(bridge.safeArea())); } catch (e) { /* 忽略 */ }
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 模型与后端 分组 · 后端选择
+     这张卡只回答一个问题：用哪个后端。
+
+     原先它把三件事塞在一起（共 327 行）：选后端、Web 自动化站点档案、本地引擎
+     （LiteRT / MNN 的模型路径、导入、测试）。结果是想改「本地模型路径」的人得先
+     在「LLM 后端」标题下翻三屏，而完全不看本地模型的人每次都要划过它们。
+     现已拆成三张卡：本卡（选后端）+ settings_card_webauto（站点档案）
+     + settings_card_local_engine（本地引擎）；后两张各自按所选后端决定是否显示，
+     所以同屏永远只有一两张。
+
+     改造要点：四个后端按钮并排时「DeepSeek 逆向」「Web 自动化」都会被挤得折行，
+     按钮随即变成两行高、四个高度还不一致。现在两行两列（中间用两个占位 View 换行），
+     高度统一、每格半屏宽。 -->
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/SettingsCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsCardTitle"
+            android:text="@string/settings_llm_backend" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:layout_marginTop="6dp"
+            android:text="@string/settings_llm_backend_hint" />
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/backend_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/backend_deepseek"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_backend_deepseek" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/backend_openai"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_backend_openai" />
+
+            <!-- 换行占位：两个半宽 View 把后两个按钮顶到第二行，不参与选中逻辑。 -->
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/backend_webauto"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_backend_webauto" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/backend_litert"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/settings_backend_litert" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnReopenSetup"
+            style="@style/SettingsButton"
+            android:text="@string/setup_reopen" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

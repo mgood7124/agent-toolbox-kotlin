@@ -1,0 +1,11 @@
+{
+  "name": "redteam-frp-tunnel",
+  "version": "1.0.0",
+  "description": "frp 内网穿透：在自有 VPS 上跑 frps，在目标上跑 frpc，得到稳定 socks5 与端口映射",
+  "author": "dsh-purge · MIT",
+  "minApp": "",
+  "requires": [],
+  "pipDependencies": [],
+  "aptDependencies": [],
+  "scripts": []
+}

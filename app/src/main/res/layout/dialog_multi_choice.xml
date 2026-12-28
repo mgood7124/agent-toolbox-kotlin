@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    多选列表弹窗（拉取模型列表后勾选要导入的模型）。
+
+    与 dialog_list.xml 的差别：标题下方多一行「已选计数 + 全选/清空」，
+    因为多选场景下用户需要知道自己勾了几个、以及有没有一键操作。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="@dimen/dialog_padding_vertical">
+
+    <TextView
+        android:id="@+id/tvMultiTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/dialog_padding_horizontal"
+        android:paddingEnd="@dimen/dialog_padding_horizontal"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="@dimen/dialog_title_size"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="@dimen/dialog_padding_horizontal"
+        android:paddingEnd="@dimen/dialog_padding_horizontal"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/tvMultiCount"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
+
+        <!--
+            用 TextView + 自定义 ripple 背景，而不是 MaterialButton：
+            - MaterialButton 的 TextButton 样式自带胶囊圆角，与对话框的方角语境不合；
+            - ?attr/selectableItemBackground 会在**长按**时叠一层实心色块（很突兀），
+              bg_text_button_ripple 只保留按压涟漪，长按不留色块。
+            内边距给足，让涟漪有呼吸感，不至于贴着文字边缘。
+        -->
+        <TextView
+            android:id="@+id/tvMultiSelectAll"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:background="@drawable/bg_text_button_ripple"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="全选"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvMultiSelectNone"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:background="@drawable/bg_text_button_ripple"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="清空"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvMultiList"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxHeight="@dimen/dialog_choice_list_max_height"
+        android:clipToPadding="false"
+        android:paddingBottom="@dimen/dialog_padding_vertical"
+        android:scrollbars="vertical" />
+</LinearLayout>

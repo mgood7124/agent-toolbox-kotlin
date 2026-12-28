@@ -1,0 +1,3 @@
+# 脚本用 python3 解释器；PRoot rootfs 是 Debian minbase，未预装 python3。
+# 与 playwright-browser / demo-skill / plugin-dev 同一口径。
+python3

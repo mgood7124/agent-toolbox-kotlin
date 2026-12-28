@@ -1,0 +1,99 @@
+
+!app/src/main/assets/proot-runtime/debian-trixie-aarch64-pd-v4.29.0.tar.xz
+!ci-debug.keystore
+!gradle/wrapper/gradle-wrapper.properties   # 保留版本信息
+!gradlew
+!gradlew.bat
+# (ci-debug.keystore 已通过 !ci-debug.keystore 例外保留)
+# ========== CI 调试密钥 ==========
+# ========== Git 备份 ==========
+# ========== Gradle 缓存 ==========
+# ========== IDE 和编辑器 ==========
+# ========== Kotlin 编译器缓存 ==========
+# ========== 临时文件和目录（来自旧规则） ==========
+# ========== 压缩包（忽略临时下载，但保留 assets 内的资源） ==========
+# ========== 备份文件 ==========
+# ========== 本地配置 ==========
+# ========== 构建日志 ==========
+# ========== 构建输出 ==========
+# ========== 根目录下的预编译二进制（如有） ==========
+# ========== 根目录下载的证书（非项目资源） ==========
+# ========== 重复构建目录 ==========
+# 调试 keystore（必须提交到仓库供 CI 使用）
+**/build (1)/
+**/build/
+*.aar
+*.apk
+*.bak
+*.bak[0-9]
+*.class
+*.dex
+*.iml
+*.ipr
+*.iws
+*.jar
+*.jks
+*.keystore
+*.lock
+*.log
+*.tar.gz
+*.tar.xz                     # 默认忽略，但下面例外保留必需的 rootfs
+*.tmp
+*.zip
+.classpath
+.git.bak/
+.gitignore.bak
+.gradle/
+.idea/
+.kotlin/
+.project
+.settings/
+.vscode/
+/.android-user/
+/.gradle-user/
+/bash-arm64-android
+/configure.log
+/make*.zip
+/make-tmp/
+/make.log
+/server/data/                # 若有服务端数据目录
+app/src/main/assets/skills/demo-skill/scripts/__pycache__
+app/src/main/assets/skills/excel-generator-skill/scripts/__pycache__
+app/src/main/assets/skills/github-actions-skill/__pycache__
+app/src/main/assets/skills/github-actions-skill/scripts/__pycache__
+app/src/main/assets/skills/zero-termux-api-skill/scripts/__pycache__
+# 通用规则：上面那几行是逐个目录硬写的，新增一个带 Python 脚本的目录就得再加一行。
+# 实际上只要这两条就够（它们对任意深度生效）。
+__pycache__/
+*.py[cod]
+build_logs/
+cacert.pem
+local.properties
+out/
+
+# 技能内不得保留上游仓库的 .git：只是克隆残留的死历史（单个 pack 可达 45MB），
+# 对技能运行毫无作用，却会让仓库体积暴涨、并干扰 git 自身的追踪。
+app/src/main/assets/skills/**/.git/
+
+# 技能目录内的 Python 字节码与 Node 产物
+app/src/main/assets/skills/**/__pycache__/
+app/src/main/assets/skills/**/node_modules/
+
+# Rust migration workspace
+
+# 仓库根的技能工作副本（桌面端查看用，非项目资产）：
+# 如 video-shotcraft/ —— App 内置技能的完整副本，含上游仓库元文件。
+/video-shotcraft/
+/ruic-motion-reel/
+/vibe-motion/
+
+# 会话工作区与研究草稿（本地过程材料，非项目资产）
+.workbuddy/
+_research/
+
+# 本地临时备份（.wip 快照，不进仓库；需要时自行导出）
+_wip_backup/
+
+# 插件运行时数据（SQLite 库、截图、绑定表）不入库：示例插件跑一遍就会生成。
+examples/plugins/*/data/
+app/src/main/assets/plugins/*/data/

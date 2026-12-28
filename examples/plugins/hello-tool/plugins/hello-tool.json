@@ -1,0 +1,23 @@
+{
+      "target": { "id": "hello-tool", "name": "@toolbox-examples/hello-tool" },
+      "tools": [
+        {
+          "name": "hello_greet",
+          "description": "向指定对象问好（bash 脚本示例，参数按顺序传给脚本）",
+          "parameters": {
+            "name": { "type": "string", "required": true, "description": "要问候的名字" },
+            "times": { "type": "integer", "description": "重复次数，默认 1" }
+          },
+          "impl": { "kind": "script", "interpreter": "bash", "entry": "scripts/greet.sh", "timeout": 30 }
+        },
+        {
+          "name": "hello_about",
+          "description": "返回这个插件的说明（static 示例，{param} 占位会被替换）",
+          "parameters": {
+            "topic": { "type": "string", "description": "想了解的主题" }
+          },
+          "impl": { "kind": "static", "output": "hello-tool 是一个示例插件，当前主题：{topic}" }
+        }
+      ]
+    }
+    

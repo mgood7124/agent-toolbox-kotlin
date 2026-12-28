@@ -1,0 +1,1922 @@
+{
+  "target": {
+    "id": "dsh-purge-redteam",
+    "name": "@toolbox/dsh-purge-redteam"
+  },
+  "prompt": "红队资产库使用约定（先读这五条再动手）：\n1. 开工第一件事是 redteam_preflight，它告诉你数据在哪、当前靶标是谁。没有靶标就先 redteam_engagement_open，之后所有写入都挂在它下面。\n2. 每条发现都要标 provenance：被动采集填 passive，主动探测填 active，并填 tool 写明用的什么工具。这不是形式要求 —— 复盘时靠它区分「我们打的」和「本来就在的」。\n3. 计分口径固定在 data/rules.json，不要自己改也不要手算分值：写入成果后用 redteam_score_hit / redteam_score_report 让引擎算。\n4. 授权范围写在 engagement 的 scope 里。本轮任何动作都要落在该范围内；拿不准就先问用户，不要凭猜测扩面。\n5. 工件（截图、导出、payload）放插件目录 data/ 下，路径写进对应记录的 evidence 字段，别只留在对话里。",
+  "tools": [
+    {
+      "name": "redteam_preflight",
+      "description": "红队前置自检：确认运行环境、数据库位置、当前靶标。开工第一步先跑它。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略则用最近一次打开的那个"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_preflight.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_engagement_open",
+      "description": "打开/创建一次演练靶标（engagement）。之后所有写入都挂在它下面。",
+      "parameters": {
+        "name": {
+          "type": "string",
+          "description": "靶标名称，如 某某单位攻防演练",
+          "required": true
+        },
+        "scope": {
+          "type": "string",
+          "description": "授权范围：域名、C 段、单位名，写清楚便于后续判定越界"
+        },
+        "note": {
+          "type": "string",
+          "description": "备注"
+        },
+        "engagement": {
+          "type": "string",
+          "description": "自定义靶标 id；省略自动生成"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_engagement_open.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_engagement_list",
+      "description": "列出本机所有靶标及其资产/得分概况。",
+      "parameters": {
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几条，默认 20"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_engagement_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_asset_add",
+      "description": "把一个资产及其端口/服务/指纹写入资产库（幂等 upsert，重复采集不覆盖发现时间）。每条发现必须标 provenance：被动填 passive，主动探测填 active，并填 tool。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "ip": {
+          "type": "string",
+          "description": "资产 IP",
+          "required": true
+        },
+        "provenance": {
+          "type": "string",
+          "description": "passive 被动 / active 主动",
+          "required": true
+        },
+        "tool": {
+          "type": "string",
+          "description": "数据源或工具名，如 crt.sh / nmap / fscan"
+        },
+        "state": {
+          "type": "string",
+          "description": "live / dead / unknown，默认 unknown"
+        },
+        "primary_name": {
+          "type": "string",
+          "description": "主域名/主机名"
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "关联域名数组，元素 {name, kind}，kind 取 domain|hostname|cert_cn"
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "端口数组，元素 {port, proto, service, product, version, banner, url, title, fingerprints[]}"
+        },
+        "first_seen": {
+          "type": "string",
+          "description": "数据源报告的首次出现时间（ISO）"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_asset_add.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_asset_query",
+      "description": "按关键字/端口/测试状态查资产（含端口与服务）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "keyword": {
+          "type": "string",
+          "description": "IP/域名/标题/服务的模糊匹配"
+        },
+        "port": {
+          "type": "integer",
+          "description": "只看某个端口"
+        },
+        "test_status": {
+          "type": "string",
+          "description": "untested / testing / done / abandoned"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几条，默认 50"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_asset_query.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_asset_test",
+      "description": "回写资产的测试状态与进展（谁扫过、测到哪、有没有被封）。不写状态，后面的人一定重复扫。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "ip": {
+          "type": "string",
+          "description": "资产 IP",
+          "required": true
+        },
+        "status": {
+          "type": "string",
+          "description": "untested / testing / done / abandoned"
+        },
+        "notes": {
+          "type": "string",
+          "description": "卡点或结论（追加式，不覆盖历史）"
+        },
+        "surface": {
+          "type": "string",
+          "description": "已发现的攻击面（后台地址、接口文档、上传点等）"
+        },
+        "blocked": {
+          "type": "boolean",
+          "description": "本次是否被封禁"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_asset_test.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_asset_stats",
+      "description": "资产统计：段/资产/端口/漏洞/凭据/入口的数量分布。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_asset_stats.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_vuln_add",
+      "description": "登记一个漏洞（必须带证据；无证据的只当线索，不能用于计分）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "target": {
+          "type": "string",
+          "description": "受影响目标，带端口或完整 URL",
+          "required": true
+        },
+        "title": {
+          "type": "string",
+          "description": "漏洞名称，如 Redis 未授权访问",
+          "required": true
+        },
+        "severity": {
+          "type": "string",
+          "description": "critical / high / medium / low / info"
+        },
+        "cve": {
+          "type": "string",
+          "description": "CVE 编号"
+        },
+        "evidence": {
+          "type": "string",
+          "description": "关键回显或复现步骤"
+        },
+        "gained": {
+          "type": "string",
+          "description": "由此拿到了什么（权限/数据）"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_vuln_add.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_vuln_query",
+      "description": "查漏洞库。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "keyword": {
+          "type": "string",
+          "description": "名称/CVE/目标模糊匹配"
+        },
+        "severity": {
+          "type": "string",
+          "description": "按危险级别过滤"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几条，默认 50"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_vuln_query.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_credential_add",
+      "description": "登记一条凭据（账号口令、哈希、AK/SK、密钥）。同 host+账号+类型幂等更新。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "host": {
+          "type": "string",
+          "description": "主机或 URL",
+          "required": true
+        },
+        "username": {
+          "type": "string",
+          "description": "账号",
+          "required": true
+        },
+        "secret_type": {
+          "type": "string",
+          "description": "password / hash / key / token / ak-sk，默认 password"
+        },
+        "secret_value": {
+          "type": "string",
+          "description": "口令或密钥原文"
+        },
+        "privilege": {
+          "type": "string",
+          "description": "admin / user / unknown，默认 unknown"
+        },
+        "source": {
+          "type": "string",
+          "description": "来源：配置泄露 / 弱口令爆破 / 凭据转储 / 数据库导出 …"
+        },
+        "note": {
+          "type": "string",
+          "description": "用途、限制条件（如仅内网可用）"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_credential_add.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_credential_list",
+      "description": "查凭据库（含口令原文，便于随时复用）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "host": {
+          "type": "string",
+          "description": "按主机过滤"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几条，默认 100"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_credential_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_access_add",
+      "description": "登记一次成功的访问会话（横向移动的起点）。只有实测登录成功才算。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "host": {
+          "type": "string",
+          "description": "主机或 URL",
+          "required": true
+        },
+        "username": {
+          "type": "string",
+          "description": "使用的账号"
+        },
+        "method": {
+          "type": "string",
+          "description": "web-login / ssh / rdp / smb / wmi / pth / kerberos / db …"
+        },
+        "privilege": {
+          "type": "string",
+          "description": "admin / user / root / system"
+        },
+        "session_ref": {
+          "type": "string",
+          "description": "会话标识（cookie/会话文件/命令片段）"
+        },
+        "note": {
+          "type": "string",
+          "description": "备注"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_access_add.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_access_list",
+      "description": "查已拿到的访问会话。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "host": {
+          "type": "string",
+          "description": "按主机过滤"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几条，默认 100"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_access_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_webshell_add",
+      "description": "登记一个已上线的 WebShell（随时可复用，避免打到最后忘了还有一个）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "url": {
+          "type": "string",
+          "description": "WebShell 完整 URL",
+          "required": true
+        },
+        "shell_type": {
+          "type": "string",
+          "description": "php / jsp / aspx / behinder / godzilla …"
+        },
+        "pass_key": {
+          "type": "string",
+          "description": "连接密码或密钥"
+        },
+        "privilege": {
+          "type": "string",
+          "description": "当前权限级别"
+        },
+        "note": {
+          "type": "string",
+          "description": "免杀方式、可用功能等"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_webshell_add.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_tunnel_add",
+      "description": "登记一条内网隧道（suo5 / socks5 / ssh -R / frp 等）。entry_kind 必须写清目标侧那一端，自己的 VPS 上开的代理不算隧道。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "kind": {
+          "type": "string",
+          "description": "socks5 / http / ssh -R / frp / suo5 …",
+          "required": true
+        },
+        "listen": {
+          "type": "string",
+          "description": "本地监听地址，如 127.0.0.1:1080"
+        },
+        "entry": {
+          "type": "string",
+          "description": "入口（WebShell 地址或目标侧客户端位置）"
+        },
+        "reach": {
+          "type": "string",
+          "description": "可达网段，如 10.0.0.0/24"
+        },
+        "entry_kind": {
+          "type": "string",
+          "description": "target-outbound / target-http / target-agent / self-only"
+        },
+        "command": {
+          "type": "string",
+          "description": "建隧道的命令原文"
+        },
+        "note": {
+          "type": "string",
+          "description": "备注"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_tunnel_add.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_entry_list",
+      "description": "列出所有 WebShell 与隧道（一次性看手上还有什么牌）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_entry_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_entry_check",
+      "description": "实测一个入口是否还活着：对监听地址做 TCP 连通检测。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "target": {
+          "type": "string",
+          "description": "要检测的地址，如 127.0.0.1:1080 或 http://x/y.jsp",
+          "required": true
+        },
+        "kind": {
+          "type": "string",
+          "description": "tunnel / webshell，默认 tunnel"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_entry_check.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_http_evidence_add",
+      "description": "存一份原始 HTTP 请求/响应证据（可直接粘进 Burp/Yakit 复现）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "url": {
+          "type": "string",
+          "description": "请求 URL",
+          "required": true
+        },
+        "method": {
+          "type": "string",
+          "description": "GET / POST …"
+        },
+        "status": {
+          "type": "integer",
+          "description": "响应状态码"
+        },
+        "request": {
+          "type": "string",
+          "description": "原始请求报文"
+        },
+        "response": {
+          "type": "string",
+          "description": "原始响应报文或关键片段"
+        },
+        "label": {
+          "type": "string",
+          "description": "证据标签，如 未授权访问-用户列表"
+        },
+        "note": {
+          "type": "string",
+          "description": "备注"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_http_evidence_add.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_step_add",
+      "description": "记录攻击链的一个步骤（报告里的「怎么做到的」全靠它）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "stage": {
+          "type": "string",
+          "description": "阶段：recon / internet / boundary / internal / target",
+          "required": true
+        },
+        "title": {
+          "type": "string",
+          "description": "这一步做了什么",
+          "required": true
+        },
+        "detail": {
+          "type": "string",
+          "description": "细节说明"
+        },
+        "tool": {
+          "type": "string",
+          "description": "用的工具或命令原文"
+        },
+        "result": {
+          "type": "string",
+          "description": "回显摘要或结果"
+        },
+        "evidence_ref": {
+          "type": "string",
+          "description": "证据文件/HTTP 证据引用"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_step_add.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_asset_link",
+      "description": "建立两个实体之间的关系（域名↔IP、主机↔C段、凭据↔服务…），用于资产图谱与攻击链回溯。重复关系幂等。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "src_kind": {
+          "type": "string",
+          "description": "起点类型：asset / name / domain / host",
+          "required": true
+        },
+        "src_id": {
+          "type": "string",
+          "description": "起点标识（IP、域名或资产 id）",
+          "required": true
+        },
+        "dst_kind": {
+          "type": "string",
+          "description": "终点类型，同上",
+          "required": true
+        },
+        "dst_id": {
+          "type": "string",
+          "description": "终点标识",
+          "required": true
+        },
+        "relation": {
+          "type": "string",
+          "description": "关系：resolves_to / cname / hosts / belongs_to / uses …",
+          "required": true
+        },
+        "note": {
+          "type": "string",
+          "description": "备注"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_asset_link.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_score_list",
+      "description": "读计分板：25 条得分点、每条已得/上限/还能拿多少。记分前必须先读它拿准确 code 与分值。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "only_hit": {
+          "type": "boolean",
+          "description": "只看已有命中的条目"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_score_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_score_hit",
+      "description": "记一条得分。point_code 用 redteam_score_list 返回的实际 code，别凭记忆写。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "point_code": {
+          "type": "string",
+          "description": "得分点 code",
+          "required": true
+        },
+        "target": {
+          "type": "string",
+          "description": "对应资产，带端口或完整 URL（决定按服务去重）"
+        },
+        "evidence": {
+          "type": "string",
+          "description": "证据：怎么拿到的、回显要点"
+        },
+        "points": {
+          "type": "integer",
+          "description": "本次实际分值；省略用得分点默认分（档位不同时按说明调整）"
+        },
+        "multiplier": {
+          "type": "number",
+          "description": "倍率：G5 数据规模 ×2，G6 IPv6 ×3，默认 1"
+        },
+        "self_created": {
+          "type": "boolean",
+          "description": "账号是否自己注册的（自己造的账号不算拿到权限）"
+        },
+        "note": {
+          "type": "string",
+          "description": "备注"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_score_hit.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_score_report",
+      "description": "计分汇总：按类别分组的总分、封顶情况、去重说明。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_score_report.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_poc_search",
+      "description": "在本机 POC 知识库里搜（按 CVE / 组件 / 版本 / 正文关键字）。",
+      "parameters": {
+        "query": {
+          "type": "string",
+          "description": "关键字",
+          "required": true
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几条，默认 10"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_poc_search.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_poc_add",
+      "description": "把验证有效的 POC/EXP 回填知识库（脱敏后再存）。",
+      "parameters": {
+        "title": {
+          "type": "string",
+          "description": "标题",
+          "required": true
+        },
+        "content": {
+          "type": "string",
+          "description": "POC 正文或命令",
+          "required": true
+        },
+        "cve": {
+          "type": "string",
+          "description": "CVE 编号"
+        },
+        "component": {
+          "type": "string",
+          "description": "受影响组件"
+        },
+        "versions": {
+          "type": "string",
+          "description": "受影响版本"
+        },
+        "tags": {
+          "type": "string",
+          "description": "标签，逗号分隔"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_poc_add.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_poc_get",
+      "description": "取一条 POC 全文。",
+      "parameters": {
+        "id": {
+          "type": "integer",
+          "description": "POC id",
+          "required": true
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_poc_get.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_report",
+      "description": "生成靶标战报：总分、得分明细、资产统计、攻击链、凭据与入口清单。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_report.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_session_bind",
+      "description": "把一个已存在的靶标绑定到当前会话（多会话并行时用：每个会话绑自己的靶标，互不串写）。可用靶标 id 或单位名称，省略则列出可绑定的靶标。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id 或单位名称；省略只列出候选"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_session_bind.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_session_info",
+      "description": "查看当前会话绑定的是哪个靶标（会话 id、父会话、绑定来源）。多会话同时开工时先跑它确认没串到别人的靶标。",
+      "parameters": {},
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_session_info.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_session_check",
+      "description": "检查当前会话的绑定是否可用：靶标存在，且与传入的 engagement 一致（防串写）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "期望的靶标；给了就校验是否与绑定一致"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_session_check.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_sessions",
+      "description": "列出本机所有会话的靶标绑定（排查串写用）。",
+      "parameters": {},
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_sessions.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_agent_slot",
+      "description": "执行智能体的并发闸门：同一靶标最多同时 3 个在跑。status 查看 / acquire 占用 / release 释放。",
+      "parameters": {
+        "action": {
+          "type": "string",
+          "description": "status 查看 / acquire 占用 / release 释放",
+          "required": true
+        },
+        "label": {
+          "type": "string",
+          "description": "acquire 时的任务标签，例如「信息收集：主域与 C 段」"
+        },
+        "key": {
+          "type": "string",
+          "description": "release 时指定要释放的键（省略则释放最早的一个）"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_agent_slot.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_asset_get",
+      "description": "取一台资产的完整画像：端口、服务、指纹、域名、关联漏洞/凭据/入口。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "ip": {
+          "type": "string",
+          "description": "资产 IP（与 id 二选一）"
+        },
+        "id": {
+          "type": "integer",
+          "description": "资产 id"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_asset_get.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_asset_graph",
+      "description": "资产关系图：列出资产之间、资产与漏洞/入口之间的边。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几条，默认 200"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_asset_graph.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_asset_assess",
+      "description": "给资产打测试结论（已完成/放弃/待测），并记备注。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "ip": {
+          "type": "string",
+          "description": "资产 IP 或 id",
+          "required": true
+        },
+        "status": {
+          "type": "string",
+          "description": "untested / testing / done / abandoned",
+          "required": true
+        },
+        "note": {
+          "type": "string",
+          "description": "结论说明"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_asset_assess.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_asset_timeline",
+      "description": "资产时间线：首见/末见、端口变化、漏洞与证据的先后顺序。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "ip": {
+          "type": "string",
+          "description": "资产 IP 或 id",
+          "required": true
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_asset_timeline.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_vuln_update",
+      "description": "更新一条漏洞记录（状态/严重度/补充证据）。",
+      "parameters": {
+        "id": {
+          "type": "integer",
+          "description": "漏洞 id",
+          "required": true
+        },
+        "status": {
+          "type": "string",
+          "description": "open / exploited / verified / fixed / false_positive"
+        },
+        "severity": {
+          "type": "string",
+          "description": "critical / high / medium / low / info"
+        },
+        "evidence": {
+          "type": "string",
+          "description": "补充证据（会追加，不覆盖）"
+        },
+        "gained": {
+          "type": "string",
+          "description": "这条漏洞带来了什么（如「拿到 www 的 shell」）"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_vuln_update.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_credential_by_host",
+      "description": "按主机查全部凭据与可用于登录的访问会话（排查某台机器还有什么能用）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "host": {
+          "type": "string",
+          "description": "主机名或 IP；省略列出全部"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_credential_by_host.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_evidence_record",
+      "description": "记录一条可验证断言：操作 + 参数 + 结果 + 置信度 + 权威来源。参数与结果各算稳定哈希，重复记同一条会被认出来。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "operation": {
+          "type": "string",
+          "description": "操作名，如 nmap_scan / webshell_established / sql_injection_confirmed",
+          "required": true
+        },
+        "parameters": {
+          "type": "string",
+          "description": "调用参数（JSON 对象文本）"
+        },
+        "result": {
+          "type": "string",
+          "description": "规范化结果（JSON 对象文本）",
+          "required": true
+        },
+        "confidence": {
+          "type": "string",
+          "description": "claimed / observed / derived / inferred，默认 inferred"
+        },
+        "authority": {
+          "type": "string",
+          "description": "tool-output / database-record / screenshot / request-replay / subagent-report / operator-input"
+        },
+        "limitations": {
+          "type": "string",
+          "description": "已知局限（数组 JSON 文本）"
+        },
+        "note": {
+          "type": "string",
+          "description": "备注"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_evidence_record.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_evidence_verify",
+      "description": "把一条证据标成已复核（或复核失败），记录复核人与结论。",
+      "parameters": {
+        "ev_id": {
+          "type": "string",
+          "description": "证据编号",
+          "required": true
+        },
+        "ok": {
+          "type": "boolean",
+          "description": "复核是否通过，默认 true"
+        },
+        "note": {
+          "type": "string",
+          "description": "复核结论"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_evidence_verify.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_evidence_upgrade",
+      "description": "用一条新证据覆盖旧结论（升级置信度或纠正错误）。旧记录保留并标 superseded。",
+      "parameters": {
+        "ev_id": {
+          "type": "string",
+          "description": "被覆盖的证据编号",
+          "required": true
+        },
+        "result": {
+          "type": "string",
+          "description": "新的规范化结果（JSON 对象文本）",
+          "required": true
+        },
+        "confidence": {
+          "type": "string",
+          "description": "claimed / observed / derived / inferred"
+        },
+        "note": {
+          "type": "string",
+          "description": "为什么覆盖"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_evidence_upgrade.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_evidence_list",
+      "description": "列证据（可按置信度、是否复核过滤）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "confidence": {
+          "type": "string",
+          "description": "按置信度过滤"
+        },
+        "verified_only": {
+          "type": "boolean",
+          "description": "只看已复核的"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几条，默认 50"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_evidence_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_unverified_count",
+      "description": "统计还没复核的证据条数（报告里「证据充分性」的判据）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_unverified_count.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_attack_path",
+      "description": "从已拿下的资产出发，沿关系边推出可达的下一跳（攻击路径推演）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "cidr": {
+          "type": "string",
+          "description": "只看某个网段"
+        },
+        "maxNodes": {
+          "type": "integer",
+          "description": "最多推几跳，默认 400"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_attack_path.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_chain",
+      "description": "把攻击步骤按顺序排成一条时间线，标出每一跳靠什么凭证/入口。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_chain.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_chain_add",
+      "description": "往攻击时间线里追加一步（阶段、标题、详情、关联漏洞/资产）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "stage": {
+          "type": "string",
+          "description": "阶段，如 recon / initial-access / lateral / exfil",
+          "required": true
+        },
+        "title": {
+          "type": "string",
+          "description": "这一步做了什么",
+          "required": true
+        },
+        "detail": {
+          "type": "string",
+          "description": "细节或回显要点"
+        },
+        "asset_id": {
+          "type": "integer",
+          "description": "关联资产 id"
+        },
+        "vuln_id": {
+          "type": "integer",
+          "description": "关联漏洞 id"
+        },
+        "tool": {
+          "type": "string",
+          "description": "用的工具"
+        },
+        "result": {
+          "type": "string",
+          "description": "结果"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_chain_add.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_attack_chain",
+      "description": "攻击链总览：从哪个入口进来、经过哪些机器、最终拿到什么。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_attack_chain.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_attack_file_add",
+      "description": "登记一个落地物（木马、脚本、报告附件），按目标归组。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "target": {
+          "type": "string",
+          "description": "落地目标（主机名 / IP / URL）",
+          "required": true
+        },
+        "name": {
+          "type": "string",
+          "description": "文件名",
+          "required": true
+        },
+        "path": {
+          "type": "string",
+          "description": "本机路径",
+          "required": true
+        },
+        "kind": {
+          "type": "string",
+          "description": "类型，如 webshell / script / payload / report"
+        },
+        "description": {
+          "type": "string",
+          "description": "说明"
+        },
+        "evidence": {
+          "type": "string",
+          "description": "证据"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_attack_file_add.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_attack_file_list",
+      "description": "列落地物（可按目标过滤）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "target": {
+          "type": "string",
+          "description": "只看某个目标"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_attack_file_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_report_targets",
+      "description": "列出报告要覆盖的目标清单（按目标分组统计资产、漏洞、入口数）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_report_targets.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_poc_list",
+      "description": "列 POC 知识库条目（默认不返回正文，正文用 poc_get）。",
+      "parameters": {
+        "kind": {
+          "type": "string",
+          "description": "poc / exp / script / template / payload"
+        },
+        "category": {
+          "type": "string",
+          "description": "rce / sqli / deserialization …"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几条，默认 50"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_poc_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_poc_update",
+      "description": "更新一条 POC（改正文、标验证状态、补来源）。",
+      "parameters": {
+        "id": {
+          "type": "integer",
+          "description": "POC id",
+          "required": true
+        },
+        "content": {
+          "type": "string",
+          "description": "新正文"
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "是否已实测验证"
+        },
+        "verified_note": {
+          "type": "string",
+          "description": "验证证据"
+        },
+        "severity": {
+          "type": "string",
+          "description": "严重度"
+        },
+        "tags": {
+          "type": "string",
+          "description": "标签，逗号分隔"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_poc_update.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_poc_use",
+      "description": "标记一条 POC 被用过（累计复用次数，记录用在哪）。",
+      "parameters": {
+        "id": {
+          "type": "integer",
+          "description": "POC id（与 code 二选一）"
+        },
+        "code": {
+          "type": "string",
+          "description": "POC 稳定标识"
+        },
+        "used_on": {
+          "type": "string",
+          "description": "用在哪：靶标名 / 目标 IP / URL"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_poc_use.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_unknown_record",
+      "description": "记一条「还不知道答案」的问题：疑问、严重度、领域、建议的验证手段。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "question": {
+          "type": "string",
+          "description": "疑问（要具体，便于后续验证）",
+          "required": true
+        },
+        "severity": {
+          "type": "string",
+          "description": "low / medium / high / critical，默认 medium"
+        },
+        "domain": {
+          "type": "string",
+          "description": "如 internal-recon / boundary-break / lateral-movement"
+        },
+        "recommended_probe": {
+          "type": "string",
+          "description": "建议的验证手段"
+        },
+        "supporting_ev_ids": {
+          "type": "string",
+          "description": "相关证据编号（数组 JSON 文本）"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_unknown_record.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_unknown_resolve",
+      "description": "解开一条疑问：填答案、关联证据、标状态。",
+      "parameters": {
+        "id": {
+          "type": "integer",
+          "description": "疑问 id",
+          "required": true
+        },
+        "answer": {
+          "type": "string",
+          "description": "答案",
+          "required": true
+        },
+        "status": {
+          "type": "string",
+          "description": "resolved / dismissed，默认 resolved"
+        },
+        "evidence_ids": {
+          "type": "string",
+          "description": "相关证据编号（数组 JSON 文本）"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_unknown_resolve.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_unknown_list",
+      "description": "列出未解之谜（默认只看未解开的）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "status": {
+          "type": "string",
+          "description": "open / resolved / dismissed；省略只看 open"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几条，默认 50"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_unknown_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_web_list",
+      "description": "列 Web 资产：有 URL 或常见 Web 端口的资产，带标题。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "cidr": {
+          "type": "string",
+          "description": "只看某个网段"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几条，默认 200"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_web_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_domain_index",
+      "description": "域名索引：每个域名挂到哪些 IP、哪些端口上。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_domain_index.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_segment_list",
+      "description": "列网段（没有显式记录时从资产反推一份）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_segment_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_webshell_list",
+      "description": "列 WebShell（可按状态过滤）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "status": {
+          "type": "string",
+          "description": "unknown / alive / dead"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_webshell_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_webshell_update",
+      "description": "更新 WebShell 状态（存活检查结果、权限、备注）。",
+      "parameters": {
+        "id": {
+          "type": "integer",
+          "description": "WebShell id",
+          "required": true
+        },
+        "status": {
+          "type": "string",
+          "description": "unknown / alive / dead"
+        },
+        "privilege": {
+          "type": "string",
+          "description": "拿到的权限，如 www-data / root"
+        },
+        "check_note": {
+          "type": "string",
+          "description": "检查回显要点"
+        },
+        "latency_ms": {
+          "type": "integer",
+          "description": "响应延迟（毫秒）"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_webshell_update.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_tunnel_list",
+      "description": "列隧道（可按状态过滤）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "status": {
+          "type": "string",
+          "description": "unknown / alive / dead"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_tunnel_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_tunnel_update",
+      "description": "更新隧道状态（入口、可达范围、状态、命令）。",
+      "parameters": {
+        "id": {
+          "type": "integer",
+          "description": "隧道 id",
+          "required": true
+        },
+        "status": {
+          "type": "string",
+          "description": "unknown / alive / dead"
+        },
+        "entry": {
+          "type": "string",
+          "description": "入口地址"
+        },
+        "reach": {
+          "type": "string",
+          "description": "可达范围"
+        },
+        "command": {
+          "type": "string",
+          "description": "启动命令"
+        },
+        "check_note": {
+          "type": "string",
+          "description": "检查回显要点"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_tunnel_update.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_shot_add",
+      "description": "登记一张证据截图（只记元数据与文件路径，图片本身放 shots/ 目录）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "path": {
+          "type": "string",
+          "description": "图片在本机的路径；与 data_base64 二选一"
+        },
+        "data_base64": {
+          "type": "string",
+          "description": "图片内容（base64，可带 data: 前缀）"
+        },
+        "label": {
+          "type": "string",
+          "description": "图片说明"
+        },
+        "kind": {
+          "type": "string",
+          "description": "screenshot（现场截图，默认）| card（证据摘录卡）"
+        },
+        "point_code": {
+          "type": "string",
+          "description": "关联的得分点 code"
+        },
+        "hit_id": {
+          "type": "integer",
+          "description": "关联到具体某条得分命中"
+        },
+        "asset_id": {
+          "type": "integer",
+          "description": "关联资产 id"
+        },
+        "note": {
+          "type": "string",
+          "description": "备注"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_shot_add.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_shot_list",
+      "description": "列证据截图（可按靶标、得分点过滤）。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "point_code": {
+          "type": "string",
+          "description": "只看某个得分点的"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "最多返回几条，默认 50"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_shot_list.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_shot_delete",
+      "description": "删除一张证据截图记录（文件保留，避免误删证据）。",
+      "parameters": {
+        "id": {
+          "type": "integer",
+          "description": "截图记录 id",
+          "required": true
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_shot_delete.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_score_point_save",
+      "description": "新增或修改一个自定义得分点（内置得分点只能启停，不能改分）。",
+      "parameters": {
+        "code": {
+          "type": "string",
+          "description": "稳定标识",
+          "required": true
+        },
+        "name": {
+          "type": "string",
+          "description": "名称",
+          "required": true
+        },
+        "points": {
+          "type": "integer",
+          "description": "分值"
+        },
+        "category": {
+          "type": "string",
+          "description": "类别"
+        },
+        "cap": {
+          "type": "integer",
+          "description": "该规则累计上限（0 = 不限）"
+        },
+        "description": {
+          "type": "string",
+          "description": "说明"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_score_point_save.py",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "redteam_asset_edge_add",
+      "description": "加一条关系边（资产 → 资产 / 资产 → 漏洞…）。攻击路径推演靠它。",
+      "parameters": {
+        "engagement": {
+          "type": "string",
+          "description": "靶标 id；省略用当前靶标"
+        },
+        "src_kind": {
+          "type": "string",
+          "description": "源类型，默认 asset"
+        },
+        "src_id": {
+          "type": "string",
+          "description": "源 id",
+          "required": true
+        },
+        "dst_kind": {
+          "type": "string",
+          "description": "目标类型，默认 asset"
+        },
+        "dst_id": {
+          "type": "string",
+          "description": "目标 id",
+          "required": true
+        },
+        "relation": {
+          "type": "string",
+          "description": "关系，如 reachable / trusts / lateral_to"
+        },
+        "confidence": {
+          "type": "number",
+          "description": "置信度 0~1，默认 1"
+        }
+      },
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/rt_t_asset_edge_add.py",
+        "timeout": 180
+      }
+    }
+  ],
+  "ui": [
+    {
+      "id": "redteam-board",
+      "title": "红队资产库",
+      "slot": "composer_dock",
+      "refreshMs": 0,
+      "impl": {
+        "kind": "script",
+        "interpreter": "python3",
+        "entry": "scripts/panel.py",
+        "timeout": 60
+      }
+    }
+  ]
+}
