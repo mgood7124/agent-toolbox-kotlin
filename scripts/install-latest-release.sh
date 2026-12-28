@@ -14,30 +14,40 @@ API_URL="https://api.github.com/repos/${REPOSITORY}/releases/latest"
 
 usage() {
     cat <<'EOF'
-Usage: install-latest-release.sh [--yes]
+Usage: install-latest-release.sh [--yes] [--no-install] [--output DIR]
 
 Downloads the latest stable GitHub release, verifies its published SHA-256
-checksum, and compares its signing certificate with the installed app before
-choosing an installation path.
+checksum, checks Android/API and CPU compatibility, then optionally launches
+the package installer.
 
-  --yes   Do not ask before uninstalling an app signed with a different key.
-          This can delete the app's local data. It does not bypass Android's
-          package-installer confirmation on an unrooted device.
-  -h      Show this help.
+  --yes          Do not ask before uninstalling an app signed with a different key.
+                 This can delete the app's local data; it does not bypass the
+                 Android package-installer confirmation.
+  --no-install   Download and verify only; do not launch the installer.
+  --output DIR   Also copy the APK into DIR (default: current directory).
+  -h             Show this help.
 
-A matching signing certificate allows an in-place update (preserving app data).
-A different certificate requires uninstalling the existing app first. On
-unrooted devices, Android displays its normal uninstall/install confirmation UI.
+The verified APK is always cached under ~/.cache/agent-toolbox/.
 EOF
 }
 
 AUTO_CONFIRM=0
-case "${1:-}" in
-    "") ;;
-    --yes) AUTO_CONFIRM=1 ;;
-    -h|--help) usage; exit 0 ;;
-    *) usage >&2; exit 2 ;;
-esac
+NO_INSTALL=0
+OUTPUT_DIR="$PWD"
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --yes) AUTO_CONFIRM=1 ;;
+        --no-install) NO_INSTALL=1 ;;
+        --output)
+            [ "$#" -ge 2 ] || die "--output requires a directory"
+            OUTPUT_DIR="$2"
+            shift
+            ;;
+        -h|--help) usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
+    esac
+    shift
+done
 
 die() {
     printf 'Error: %s\n' "$*" >&2
@@ -244,6 +254,38 @@ DOWNLOAD_DIR="${HOME:-${PREFIX:-.}}/.cache/agent-toolbox"
 mkdir -p "$DOWNLOAD_DIR"
 APK="$DOWNLOAD_DIR/$ASSET"
 cp "$TMP_DIR/$ASSET" "$APK"
+
+# Also leave a convenient copy beside the caller's project/scripts unless the
+# caller selected another output directory. This is separate from the cache.
+mkdir -p "$OUTPUT_DIR"
+OUTPUT_APK="$OUTPUT_DIR/$ASSET"
+case "$OUTPUT_APK" in
+    "$APK") ;;
+    *) cp "$APK" "$OUTPUT_APK" ;;
+esac
+printf 'Verified APK saved to: %s\\n' "$OUTPUT_APK"
+
+# Check platform compatibility before handing the APK to Android's installer.
+if command -v getprop >/dev/null 2>&1; then
+    ANDROID_API="$(getprop ro.build.version.sdk 2>/dev/null || true)"
+    DEVICE_ABIS="$(getprop ro.product.cpu.abilist 2>/dev/null || true)"
+    [ -n "$DEVICE_ABIS" ] || DEVICE_ABIS="$(getprop ro.product.cpu.abi 2>/dev/null || true)"
+    if [ -n "$ANDROID_API" ] && [ "$ANDROID_API" -lt 24 ] 2>/dev/null; then
+        die "This release requires Android 7.0/API 24 or newer; device reports API $ANDROID_API."
+    fi
+    printf 'Android API: %s; supported ABIs: %s\\n' "${ANDROID_API:-unknown}" "${DEVICE_ABIS:-unknown}"
+    case ",$DEVICE_ABIS," in
+        *,arm64-v8a,*) ;;
+        *)
+            die "This release contains arm64-v8a native libraries only, but this device does not report arm64-v8a support. A 32-bit-only Android system cannot install/run this release."
+            ;;
+    esac
+fi
+
+if [ "$NO_INSTALL" -eq 1 ]; then
+    printf 'Download/verification complete; installation skipped (--no-install).\\n'
+    exit 0
+fi
 
 installed_apk_path() {
     pm path "$PACKAGE" 2>/dev/null | sed -n 's/^package://p' | head -n 1
