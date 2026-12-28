@@ -274,12 +274,14 @@ if command -v getprop >/dev/null 2>&1; then
         die "This release requires Android 7.0/API 24 or newer; device reports API $ANDROID_API."
     fi
     printf 'Android API: %s; supported ABIs: %s\\n' "${ANDROID_API:-unknown}" "${DEVICE_ABIS:-unknown}"
-    case ",$DEVICE_ABIS," in
-        *,arm64-v8a,*) ;;
-        *)
-            die "This release contains arm64-v8a native libraries only, but this device does not report arm64-v8a support. A 32-bit-only Android system cannot install/run this release."
-            ;;
-    esac
+    if [ -n "$DEVICE_ABIS" ]; then
+        case ",$DEVICE_ABIS," in
+            *,arm64-v8a,*) ;;
+            *) die "This release contains arm64-v8a native libraries only, but this device does not report arm64-v8a support. A 32-bit-only Android system cannot install/run this release." ;;
+        esac
+    else
+        printf 'Warning: could not determine device ABIs; skipping the ABI preflight.\\n' >&2
+    fi
 fi
 
 if [ "$NO_INSTALL" -eq 1 ]; then
