@@ -316,7 +316,10 @@ open_installer() {
         done
 
         if [ -n "$SAI_PACKAGE" ]; then
-            SHARED_DOWNLOADS="${HOME}/storage/downloads"
+            # Use Android's real emulated shared-storage path, not
+            # Termux's ~/storage symlink (which can leak /data/data/... into
+            # paths reported to other apps).
+            SHARED_DOWNLOADS="/storage/emulated/0/Download"
             if [ -d "$SHARED_DOWNLOADS" ] && [ -w "$SHARED_DOWNLOADS" ] && command -v content >/dev/null 2>&1; then
                 SAI_APK="$SHARED_DOWNLOADS/$ASSET"
                 cp "$APK" "$SAI_APK"
